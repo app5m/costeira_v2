@@ -83,9 +83,13 @@ class _RelatoriosPageState extends State<RelatoriosPage> {
     try {
       final arquivo = await controller.exportarPdf(chave);
       if (!mounted) return;
+      final caminho = arquivo.caminho;
+      if (caminho == null || caminho.isEmpty) {
+        throw ApiException('Arquivo do PDF indisponível.');
+      }
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(arquivo.path, mimeType: 'application/pdf')],
+          files: [XFile(caminho, mimeType: 'application/pdf')],
           subject: 'Relatório $titulo',
           text: 'Relatório $titulo — ${controller.rotuloPeriodo}',
         ),
@@ -244,13 +248,13 @@ class _BarraPeriodo extends StatelessWidget {
     final minimo = DateTime(hoje.year - 10);
     final maximo = DateTime(hoje.year + 2, 12, 31);
 
-    DateTime _clamp(DateTime valor, DateTime ini, DateTime fim) {
+    DateTime clamp(DateTime valor, DateTime ini, DateTime fim) {
       if (valor.isBefore(ini)) return ini;
       if (valor.isAfter(fim)) return fim;
       return valor;
     }
 
-    final deInicial = _clamp(
+    final deInicial = clamp(
       controller.dataDe ?? DateTime(hoje.year, hoje.month, 1),
       minimo,
       maximo,
@@ -264,7 +268,7 @@ class _BarraPeriodo extends StatelessWidget {
     );
     if (de == null || !context.mounted) return;
 
-    final ateInicial = _clamp(
+    final ateInicial = clamp(
       controller.dataAte ?? (hoje.isBefore(de) ? de : hoje),
       de,
       maximo,

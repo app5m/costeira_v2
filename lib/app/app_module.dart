@@ -28,6 +28,7 @@ import 'package:costeira/features/financeiro/presentation/financeiro_shell_page.
 import 'package:costeira/features/indicadores/presentation/pages/indicadores_page.dart';
 import 'package:costeira/features/indicadores/presentation/web/indicadores_web_page.dart';
 import 'package:costeira/features/relatorios/presentation/pages/relatorios_page.dart';
+import 'package:costeira/features/relatorios/presentation/web/relatorios_web_page.dart';
 import 'package:costeira/features/fazendas/fazendas_binds.dart';
 import 'package:costeira/features/cadastros/cadastros_binds.dart';
 import 'package:costeira/features/usuarios/presentation/pages/sub_usuario_form_page.dart';
@@ -297,7 +298,10 @@ class AppModule extends Module {
       child: (_) =>
           kIsWeb ? const IndicadoresWebPage() : const IndicadoresPage(),
     );
-    r.child(AppRoutes.relatorios, child: (_) => const RelatoriosPage());
+    r.child(
+      AppRoutes.relatorios,
+      child: (_) => kIsWeb ? const RelatoriosWebPage() : const RelatoriosPage(),
+    );
     r.child(
       AppRoutes.financeiro,
       child: (_) {

@@ -41,6 +41,7 @@ import 'package:costeira/features/movimentacoes/movimentacoes.dart';
 import 'package:costeira/features/notifications/presentation/pages/notification_page.dart';
 import 'package:costeira/features/financeiro/presentation/web/financeiro_web_shell.dart';
 import 'package:costeira/features/indicadores/presentation/web/indicadores_web_page.dart';
+import 'package:costeira/features/relatorios/presentation/web/relatorios_web_page.dart';
 import 'package:costeira/features/insumos/presentation/web/estoque_insumos_web_page.dart';
 import 'package:costeira/features/potreiros/presentation/web/potreiros_web_page.dart';
 import 'package:costeira/features/tasks/presentation/web/tasks_web_page.dart';
@@ -657,6 +658,10 @@ class _MainNavigationPageState extends State<MainNavigationPage>
     _openWebProfileModule(slug: MenuSlug.indicadores, title: 'Indicadores');
   }
 
+  void _openWebRelatorios() {
+    _openWebProfileModule(slug: MenuSlug.relatorios, title: 'Relatórios');
+  }
+
   void _openWebFinanceiro({
     bool abrirForm = false,
     bool abrirInvestidores = false,
@@ -777,6 +782,11 @@ class _MainNavigationPageState extends State<MainNavigationPage>
     if (_activeWebProfileSlug == MenuSlug.indicadores) {
       return IndicadoresWebPage(
         key: ValueKey('$_shellGeracao-${MenuSlug.indicadores}'),
+      );
+    }
+    if (_activeWebProfileSlug == MenuSlug.relatorios) {
+      return RelatoriosWebPage(
+        key: ValueKey('$_shellGeracao-${MenuSlug.relatorios}'),
       );
     }
     if (_activeWebMovementSlug == MenuSlug.compras) {
@@ -992,6 +1002,7 @@ class _MainNavigationPageState extends State<MainNavigationPage>
                 onOpenEstoque: _openWebEstoque,
                 onOpenPluviosidade: _openWebPluviosidade,
                 onOpenIndicadores: _openWebIndicadores,
+                onOpenRelatorios: _openWebRelatorios,
                 onOpenFinanceiro: () => _openWebFinanceiro(),
               )
             : Menu(key: chave),

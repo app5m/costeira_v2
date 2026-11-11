@@ -144,7 +144,7 @@ class MenuActionResolver {
   }
 
   static bool isDevelopmentModule(String slug) {
-    return slug == MenuSlug.relatorios;
+    return false;
   }
 
   static Future<void> showDevelopmentDialog(

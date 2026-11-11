@@ -32,6 +32,7 @@ class ProfileWebPage extends StatefulWidget {
     this.onOpenEstoque,
     this.onOpenPluviosidade,
     this.onOpenIndicadores,
+    this.onOpenRelatorios,
     this.onOpenFinanceiro,
   });
 
@@ -40,6 +41,7 @@ class ProfileWebPage extends StatefulWidget {
   final VoidCallback? onOpenEstoque;
   final VoidCallback? onOpenPluviosidade;
   final VoidCallback? onOpenIndicadores;
+  final VoidCallback? onOpenRelatorios;
   final VoidCallback? onOpenFinanceiro;
 
   @override
@@ -485,6 +487,13 @@ class _ProfileWebPageState extends State<ProfileWebPage> {
       final openIndicadores = widget.onOpenIndicadores;
       if (openIndicadores != null) {
         openIndicadores();
+        return;
+      }
+    }
+    if (slug == MenuSlug.relatorios) {
+      final openRelatorios = widget.onOpenRelatorios;
+      if (openRelatorios != null) {
+        openRelatorios();
         return;
       }
     }

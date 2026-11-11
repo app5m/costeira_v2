@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:costeira/core/api/api_client.dart';
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/api/api_response_utils.dart';
@@ -7,7 +5,8 @@ import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:costeira/core/storage/sub_user_payload.dart';
 import 'package:costeira/core/utils/app_logger.dart';
 import 'package:costeira/features/relatorios/domain/relatorio_models.dart';
-import 'package:dio/dio.dart';
+import 'package:costeira/features/relatorios/infra/data/relatorios_pdf_download.dart';
+import 'package:costeira/features/relatorios/infra/data/relatorios_pdf_download_result.dart';
 
 class RelatoriosDatasource {
   RelatoriosDatasource(this._apiClient);
@@ -70,28 +69,8 @@ class RelatoriosDatasource {
     return RelatoriosExportacao.de(mapa);
   }
 
-  Future<File> baixarArquivo(RelatorioArquivoPdf arquivo) async {
-    final url = arquivo.url.trim();
-    if (url.isEmpty) {
-      throw ApiException('URL do PDF inválida.');
-    }
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 60),
-        responseType: ResponseType.bytes,
-      ),
-    );
-    final response = await dio.get<List<int>>(url);
-    final bytes = response.data;
-    if (bytes == null || bytes.isEmpty) {
-      throw ApiException('PDF vazio ou indisponível.');
-    }
-    final nome = arquivo.nome.trim().isEmpty ? 'relatorio.pdf' : arquivo.nome.trim();
-    final file = File('${Directory.systemTemp.path}/$nome');
-    await file.writeAsBytes(bytes, flush: true);
-    return file;
-  }
+  Future<RelatorioPdfBaixado> baixarArquivo(RelatorioArquivoPdf arquivo) =>
+      baixarRelatorioPdf(arquivo);
 
   Map<String, dynamic> _payload({
     required int appUsersId,

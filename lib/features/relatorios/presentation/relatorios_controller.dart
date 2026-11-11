@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/common/get_list/domain/entities/get_list_params_entity.dart';
 import 'package:costeira/core/common/get_list/domain/usecases/get_list_usecase.dart';
@@ -9,6 +7,7 @@ import 'package:costeira/features/dashboard/domain/entities/dashboard_filter_ent
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/relatorios/domain/relatorio_models.dart';
 import 'package:costeira/features/relatorios/infra/data/relatorios_datasource.dart';
+import 'package:costeira/features/relatorios/infra/data/relatorios_pdf_download_result.dart';
 import 'package:flutter/foundation.dart';
 
 enum TipoPeriodoRelatorio { anoAgricola, mesAtual, mesAnterior, personalizado }
@@ -100,7 +99,7 @@ class RelatoriosController extends ChangeNotifier {
     }
   }
 
-  Future<File> exportarPdf(String chave) async {
+  Future<RelatorioPdfBaixado> exportarPdf(String chave) async {
     exportando = true;
     erro = null;
     notifyListeners();
@@ -118,7 +117,7 @@ class RelatoriosController extends ChangeNotifier {
       if (exportacao.arquivos.isEmpty) {
         throw ApiException('Nenhum PDF gerado.');
       }
-      return _datasource.baixarArquivo(exportacao.arquivos.first);
+      return await _datasource.baixarArquivo(exportacao.arquivos.first);
     } finally {
       exportando = false;
       notifyListeners();
