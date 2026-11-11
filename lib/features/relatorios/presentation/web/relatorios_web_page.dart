@@ -164,7 +164,12 @@ class _RelatoriosWebPageState extends State<RelatoriosWebPage> {
                       onPressed: _controller.exportando ? null : _exportar,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
-                        minimumSize: const Size(150, 42),
+                        minimumSize: const Size(0, 40),
+                        maximumSize: const Size(double.infinity, 40),
+                        fixedSize: const Size.fromHeight(40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
                         backgroundColor: RelatorioCores.verde,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: RelatorioCores.verde
@@ -182,6 +187,7 @@ class _RelatoriosWebPageState extends State<RelatoriosWebPage> {
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
+                          height: 1.1,
                         ),
                       ),
                     ),
@@ -211,6 +217,12 @@ class _RelatoriosWebPageState extends State<RelatoriosWebPage> {
     return IconButton.styleFrom(
       foregroundColor: foreground,
       backgroundColor: const Color(0xFFF0F2ED),
+      minimumSize: const Size(40, 40),
+      maximumSize: const Size(40, 40),
+      fixedSize: const Size(40, 40),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     );
   }
