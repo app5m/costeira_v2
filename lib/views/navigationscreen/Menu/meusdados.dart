@@ -6,13 +6,13 @@ import 'package:costeira/core/services/image_picker_service.dart';
 import 'package:costeira/features/account/models/account_profile.dart';
 import 'package:costeira/features/account/repositories/account_repository.dart';
 import 'package:costeira/features/auth/models/user_session.dart';
+import 'package:costeira/features/fazendas/presentation/pages/fazenda_form_page.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:costeira/core/components/app_buttons.dart';
 import 'package:costeira/core/components/app_form_field.dart';
 import 'package:costeira/core/components/primary_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 class MeusDados extends StatefulWidget {
@@ -148,7 +148,7 @@ class _MeusDadosState extends State<MeusDados>
                           profile: _profile,
                           onReloadProfile: _loadProfile,
                         ),
-                        _FarmDataTab(profile: _profile),
+                        FazendaFormPage(embedded: true, onSaved: _loadProfile),
                       ],
                     ),
             ),
@@ -460,228 +460,6 @@ class _ResponsibleDataTabState extends State<_ResponsibleDataTab> {
     }
 
     AppSnackBar.show(context: context, message: message, isError: isError);
-  }
-}
-
-class _FarmDataTab extends StatelessWidget {
-  const _FarmDataTab({required this.profile});
-
-  final AccountProfile? profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final profile = this.profile;
-    final farm = profile?.farm;
-
-    if (profile == null || !profile.hasFarmCadastro) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Os dados da fazenda não estão disponíveis no momento.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFF8C8C8C),
-              fontSize: 14,
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final farmName = _orDash(
-      farm?.name.isNotEmpty == true ? farm!.name : profile.nomeFantasia,
-    );
-
-    final rows = <({String label, String value})>[
-      (label: 'Nome fantasia', value: _orDash(profile.nomeFantasia)),
-      (label: 'Razão social', value: _orDash(profile.razaoSocial)),
-      (label: 'CNPJ', value: _orDash(profile.cnpj)),
-      (label: 'Inscrição estadual', value: _orDash(profile.ie)),
-    ];
-
-    if (farm != null) {
-      if (farm.address.trim().isNotEmpty) {
-        rows.add((label: 'Endereço', value: farm.address.trim()));
-      }
-      if (farm.totalArea.trim().isNotEmpty) {
-        rows.add((label: 'Área total', value: _formatArea(farm.totalArea)));
-      }
-      if (farm.usefulArea.trim().isNotEmpty) {
-        rows.add((label: 'Área útil', value: _formatArea(farm.usefulArea)));
-      }
-      if (farm.summerLivestockArea.trim().isNotEmpty) {
-        rows.add((
-          label: 'Pecuária (verão)',
-          value: _formatArea(farm.summerLivestockArea),
-        ));
-      }
-      if (farm.winterLivestockArea.trim().isNotEmpty) {
-        rows.add((
-          label: 'Pecuária (inverno)',
-          value: _formatArea(farm.winterLivestockArea),
-        ));
-      }
-      if (farm.activities.isNotEmpty) {
-        rows.add((label: 'Atividades', value: _joinItems(farm.activities)));
-      }
-      if (farm.productionSystems.isNotEmpty) {
-        rows.add((
-          label: 'Sistema produtivo',
-          value: _joinItems(farm.productionSystems),
-        ));
-      }
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: ShapeDecoration(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              side: const BorderSide(width: 1, color: Color(0xFFEBEBEB)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            shadows: const [
-              BoxShadow(
-                color: Color(0x0A000000),
-                blurRadius: 24,
-                offset: Offset(0, 0),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0x14128977),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      LucideIcons.warehouse,
-                      size: 20,
-                      color: MyColors.colorPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Fazenda',
-                          style: TextStyle(
-                            color: Color(0xFF8C8C8C),
-                            fontSize: 12,
-                            fontFamily: 'Montserrat',
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          farmName,
-                          style: const TextStyle(
-                            color: Color(0xFF313131),
-                            fontSize: 14,
-                            fontFamily: 'Montserrat',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: Color(0xFFEBEBEB)),
-              const SizedBox(height: 8),
-              for (var i = 0; i < rows.length; i++) ...[
-                _FarmInfoRow(label: rows[i].label, value: rows[i].value),
-                if (i < rows.length - 1)
-                  const Divider(height: 1, color: Color(0xFFF3F3F3)),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _joinItems(List<ProfileNamedItem> items) {
-    if (items.isEmpty) {
-      return 'Não informado';
-    }
-    return items
-        .map((item) => item.name)
-        .where((name) => name.isNotEmpty)
-        .join(' • ');
-  }
-
-  String _formatArea(String value) {
-    if (value.trim().isEmpty) {
-      return 'Não informado';
-    }
-    return '$value ha';
-  }
-
-  String _orDash(String value) {
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? 'Não informado' : trimmed;
-  }
-}
-
-class _FarmInfoRow extends StatelessWidget {
-  const _FarmInfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 128,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF8C8C8C),
-                fontSize: 12,
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value.trim().isEmpty ? 'Não informado' : value,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: Color(0xFF313131),
-                fontSize: 13,
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -24,7 +24,9 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 class TasksWebPage extends StatefulWidget {
-  const TasksWebPage({super.key});
+  const TasksWebPage({super.key, this.initialFilter});
+
+  final TaskFilterEntity? initialFilter;
 
   @override
   State<TasksWebPage> createState() => _TasksWebPageState();
@@ -58,7 +60,7 @@ class _TasksWebPageState extends State<TasksWebPage>
     _chartsController = Modular.get<GetTaskChartsController>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _loadTasks();
+      _loadTasks(filter: widget.initialFilter);
       _loadResponsaveis();
       _loadCharts();
     });

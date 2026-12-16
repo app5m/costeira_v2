@@ -91,8 +91,9 @@ class CartaoIndicador extends StatelessWidget {
     final numero = vazio ? '—' : bruto;
     // Sem unidade se valor ausente (evita "%" / "R$" sozinhos).
     final unidadeLinha = vazio ? null : (partes?.unidade ?? unidade);
-    final temAjuda = ajuda != null && ajuda!.trim().isNotEmpty;
-    final legendaCurta = !temAjuda && legenda != null && legenda!.isNotEmpty;
+    // Task: não exibir lógica/fórmula de cálculo nos cards.
+    const temAjuda = false;
+    const legendaCurta = false;
     return Container(
       constraints: const BoxConstraints(minHeight: 108),
       padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
@@ -617,6 +618,10 @@ class CaixaNota extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Task: esconder blocos "Como foi calculado" (fórmulas).
+    if ((titulo ?? '').trim().toLowerCase() == 'como foi calculado') {
+      return const SizedBox.shrink();
+    }
     final tituloExibir = titulo ?? 'Atenção';
     if (compacta) {
       final resumo = parcial

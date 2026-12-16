@@ -50,7 +50,7 @@ class IndicadorModulo {
 const indicadoresModulos = [
   IndicadorModulo(
     titulo: 'Produção e rebanho',
-    subtitulo: 'GMD, quilos, lotação, rebanho e área',
+    subtitulo: 'GMD, quilos, lotação, rebanho, área, desfrute e saídas',
     aberto: true,
     itens: [
       (IndicadorId.gmdGlobal, 'GMD global'),
@@ -60,6 +60,10 @@ const indicadoresModulos = [
       (IndicadorId.lotacaoCab, 'Lotação cab/ha'),
       (IndicadorId.rebanhoMedio, 'Rebanho médio'),
       (IndicadorId.areaMedia, 'Área média utilizada'),
+      (IndicadorId.taxaDesfrute, 'Taxa de desfrute'),
+      (IndicadorId.taxaAbate, 'Taxa de abate'),
+      (IndicadorId.taxaGiro, 'Taxa de giro'),
+      (IndicadorId.mortalidade, 'Mortalidade'),
     ],
   ),
   IndicadorModulo(
@@ -76,17 +80,6 @@ const indicadoresModulos = [
       (IndicadorId.intervaloEntrePartos, 'Intervalo entre partos'),
       (IndicadorId.histogramaParicao, 'Histograma de parição'),
       (IndicadorId.merma, 'Merma'),
-    ],
-  ),
-  IndicadorModulo(
-    titulo: 'Desfrute e saídas',
-    subtitulo: 'Desfrute, abate, giro e mortalidade',
-    aberto: true,
-    itens: [
-      (IndicadorId.taxaDesfrute, 'Taxa de desfrute'),
-      (IndicadorId.taxaAbate, 'Taxa de abate'),
-      (IndicadorId.taxaGiro, 'Taxa de giro'),
-      (IndicadorId.mortalidade, 'Mortalidade'),
     ],
   ),
   IndicadorModulo(
@@ -301,14 +294,6 @@ List<Widget> _gmdGlobal(IndicadoresLista lista) {
       ],
     ),
     const SizedBox(height: 12),
-    CaixaNota(
-      titulo: 'Como foi calculado',
-      texto:
-          'No sistema de cria, o peso dos terneiros entra no ganho.\n'
-          'O GMD das pesagens é a soma do GMD dos lotes pesados dividida pelo número de pesagens, sem os nascimentos.'
-          '${equacao == null ? '' : '\n$equacao'}',
-    ),
-    const SizedBox(height: 12),
     GraficoIndicador(
       titulo: 'GMD global — linha do tempo (acumulado no ano-safra)',
       pontos: [
@@ -437,13 +422,6 @@ List<Widget> _kg(IndicadoresLista lista) {
           titulo: 'Área ativa',
         ),
       ],
-    ),
-    const SizedBox(height: 12),
-    CaixaNota(
-      titulo: 'Como foi calculado',
-      texto:
-          '${textoOuTraco(estoque)} + ${textoOuTraco(saidas)} − ${textoOuTraco(inventario)} − ${textoOuTraco(compras)} = ${textoOuTraco(resultado)} kg\n'
-          'Nascimentos entram como quilo produzido, não como compra.',
     ),
     const SizedBox(height: 12),
     GraficoIndicador(
@@ -1482,10 +1460,6 @@ List<Widget> _finBloco({
   return [
     ..._avisosFinanceiro(bloco),
     GradeCartoes(cartoes: cartoes),
-    if (bloco.formula != null && bloco.formula!.isNotEmpty) ...[
-      const SizedBox(height: 12),
-      CaixaNota(titulo: 'Como foi calculado', texto: bloco.formula!),
-    ],
     if (tituloGrafico != null && serie.isNotEmpty) ...[
       const SizedBox(height: 12),
       GraficoIndicador(

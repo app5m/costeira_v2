@@ -32,8 +32,8 @@ class _OnboardingWebPageState extends State<OnboardingWebPage> {
   Widget build(BuildContext context) {
     return AuthWebFrame(
       showBack: false,
-      illustrationAsset: 'images/Onboarding1.png',
-      illustrationAlignment: Alignment.topCenter,
+      illustrationAsset: 'images/capa.jpg',
+      illustrationAlignment: Alignment.center,
       title: 'Permita a localização',
       subtitle:
           'Permita a localização para continuar. O navegador só solicita o acesso quando você confirmar.',

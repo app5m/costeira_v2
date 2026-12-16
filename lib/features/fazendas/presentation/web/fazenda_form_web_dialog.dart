@@ -218,6 +218,7 @@ class _FazendaFormWebDialogState extends State<FazendaFormWebDialog> {
           hintText: 'email@fazenda.com',
           keyboardType: TextInputType.emailAddress,
           controller: _controller.emailController,
+          readOnly: _controller.isEditing,
         ),
         const SizedBox(height: 18),
         AppFormField(

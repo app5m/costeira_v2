@@ -273,7 +273,7 @@ class _VendaFormPageState extends State<VendaFormPage> {
                                   errorMessage: _pageController.errorMessage,
                                 ),
                                 _ChoiceRow(
-                                  leftLabel: 'Loteiro',
+                                  leftLabel: 'Lote inteiro',
                                   rightLabel: 'Parcial',
                                   leftSelected: _pageController.isLoteiro,
                                   onLeft: () => _pageController.onEscopoChanged(
@@ -1015,7 +1015,9 @@ class _ChoiceChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        height: 52,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFD9EDE1) : const Color(0xFFF5F5F5),
           borderRadius: BorderRadius.circular(8),
@@ -1024,27 +1026,14 @@ class _ChoiceChip extends StatelessWidget {
             width: selected ? 2 : 1,
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (selected) ...[
-              const Icon(Icons.check, size: 16, color: MyColors.colorPrimary),
-              const SizedBox(width: 6),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: selected
-                      ? MyColors.colorPrimary
-                      : const Color(0xFF5A5A5A),
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? MyColors.colorPrimary : const Color(0xFF5A5A5A),
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
         ),
       ),
     );

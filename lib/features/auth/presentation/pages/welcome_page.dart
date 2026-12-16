@@ -14,7 +14,30 @@ class WelcomePage extends StatelessWidget {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned.fill(child: Image.asset('images/costeira_tela.png', fit: BoxFit.cover)),
+            const Positioned.fill(child: ColoredBox(color: Color(0xFF3A1D0A))),
+            // Foto ajustada à largura e subida: cabeça fica acima do logo.
+            Positioned(
+              top: -(MediaQuery.of(context).size.height * 0.08),
+              left: 0,
+              right: 0,
+              child: Image.asset(
+                'images/capa.jpg',
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x33000000), Color(0x99000000)],
+                  ),
+                ),
+              ),
+            ),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

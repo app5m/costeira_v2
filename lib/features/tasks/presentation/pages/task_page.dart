@@ -20,7 +20,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'task_graphs.dart';
 
 class TaskPage extends StatefulWidget {
-  const TaskPage({super.key});
+  const TaskPage({super.key, this.initialFilter});
+
+  final TaskFilterEntity? initialFilter;
 
   @override
   State<TaskPage> createState() => _TaskPageState();
@@ -39,7 +41,7 @@ class _TaskPageState extends State<TaskPage>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _tasksController.addListener(_onTasksControllerChanged);
-    _loadTasks();
+    _loadTasks(filter: widget.initialFilter);
   }
 
   @override

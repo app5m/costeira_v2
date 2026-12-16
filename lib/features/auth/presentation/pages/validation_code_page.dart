@@ -82,7 +82,7 @@ class _ValidationCodePageState extends State<ValidationCodePage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('images/costeira_tela.png', fit: BoxFit.cover),
+            child: Image.asset('images/capa.jpg', fit: BoxFit.cover),
           ),
           SafeArea(
             top: false,

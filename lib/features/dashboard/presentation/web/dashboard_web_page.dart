@@ -19,6 +19,7 @@ import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_filter_entity.dart';
 import 'package:costeira/features/fazendas/domain/usecases/get_fazendas_usecase.dart';
 import 'package:costeira/features/financeiro/presentation/widgets/cartao_financeiro_dashboard.dart';
+import 'package:costeira/features/tasks/domain/entities/task_filter_entity.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -164,6 +165,7 @@ class DashboardWebPage extends StatefulWidget {
     this.onOpenFinanceiro,
     this.onOpenFinanceiroForm,
     this.onOpenInvestidores,
+    this.onOpenTasks,
   });
 
   final ValueChanged<DashboardWebToolbarData?>? onToolbarChanged;
@@ -171,6 +173,7 @@ class DashboardWebPage extends StatefulWidget {
   final VoidCallback? onOpenFinanceiro;
   final VoidCallback? onOpenFinanceiroForm;
   final VoidCallback? onOpenInvestidores;
+  final void Function({TaskFilterEntity? filter})? onOpenTasks;
 
   @override
   State<DashboardWebPage> createState() => _DashboardWebPageState();
@@ -664,6 +667,15 @@ class _DashboardWebPageState extends State<DashboardWebPage> {
                                   pending: indicators.pendentes,
                                   overdue: indicators.emAtraso,
                                   urgent: indicators.urgentes,
+                                  onPendingTap: () => widget.onOpenTasks?.call(
+                                    filter: const TaskFilterEntity(status: 1),
+                                  ),
+                                  onOverdueTap: () => widget.onOpenTasks?.call(
+                                    filter: const TaskFilterEntity(status: 2),
+                                  ),
+                                  onUrgentTap: () => widget.onOpenTasks?.call(
+                                    filter: const TaskFilterEntity(urgencia: 1),
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 CartaoFinanceiroDashboard(
@@ -999,11 +1011,17 @@ class _TasksSummary extends StatelessWidget {
     required this.pending,
     required this.overdue,
     required this.urgent,
+    this.onPendingTap,
+    this.onOverdueTap,
+    this.onUrgentTap,
   });
 
   final int pending;
   final int overdue;
   final int urgent;
+  final VoidCallback? onPendingTap;
+  final VoidCallback? onOverdueTap;
+  final VoidCallback? onUrgentTap;
 
   int get _total => pending + overdue + urgent;
 
@@ -1076,6 +1094,7 @@ class _TasksSummary extends StatelessWidget {
                   color: MyColors.colorPrimary,
                   background: const Color(0x1400823A),
                   icon: LucideIcons.clock,
+                  onTap: onPendingTap,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1086,6 +1105,7 @@ class _TasksSummary extends StatelessWidget {
                   color: const Color(0xFFC45C4A),
                   background: const Color(0x14C45C4A),
                   icon: LucideIcons.alertTriangle,
+                  onTap: onOverdueTap,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1096,6 +1116,7 @@ class _TasksSummary extends StatelessWidget {
                   color: const Color(0xFFD9762B),
                   background: const Color(0x14D9762B),
                   icon: LucideIcons.flame,
+                  onTap: onUrgentTap,
                 ),
               ),
             ],
@@ -1113,6 +1134,7 @@ class _TaskStat extends StatelessWidget {
     required this.color,
     required this.background,
     required this.icon,
+    this.onTap,
   });
 
   final int value;
@@ -1120,34 +1142,39 @@ class _TaskStat extends StatelessWidget {
   final Color color;
   final Color background;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-      decoration: BoxDecoration(
-        color: background,
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              '$value $label',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: color,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '$value $label',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

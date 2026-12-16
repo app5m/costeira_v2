@@ -13,12 +13,17 @@ class MorteFormPage extends StatefulWidget {
     super.key,
     this.morte,
     this.embeddedInWebDialog = false,
+    this.lockTipoBaixa = true,
   });
 
   final MorteEntity? morte;
 
   /// When true, renders only the form body (no Scaffold/AppBar) for web dialogs.
   final bool embeddedInWebDialog;
+
+  /// Morte/Mortes: esconde "Tipo de baixa" e fixa categoria morte (3).
+  /// Escolha morte/abigeato/consumo fica no menu Saída, não neste form.
+  final bool lockTipoBaixa;
 
   @override
   State<MorteFormPage> createState() => _MorteFormPageState();
@@ -89,7 +94,7 @@ class _MorteFormPageState extends State<MorteFormPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildDateField(),
-            _buildTipo(),
+            if (!widget.lockTipoBaixa) _buildTipo(),
             if (!_pageController.isEdit) ...[
               _buildCategory(),
               _buildFase(),
@@ -112,9 +117,8 @@ class _MorteFormPageState extends State<MorteFormPage> {
                   leftLabel: 'Lote inteiro',
                   rightLabel: 'Parcial',
                   leftSelected: _pageController.isLoteInteiro,
-                  onLeft: () => _pageController.onEscopoChanged(
-                    MorteEscopo.loteInteiro,
-                  ),
+                  onLeft: () =>
+                      _pageController.onEscopoChanged(MorteEscopo.loteInteiro),
                   onRight: () =>
                       _pageController.onEscopoChanged(MorteEscopo.parcial),
                 ),
@@ -589,7 +593,9 @@ class _ChoiceChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        height: 52,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFD9EDE1) : const Color(0xFFF5F5F5),
           borderRadius: BorderRadius.circular(8),

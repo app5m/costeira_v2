@@ -113,7 +113,10 @@ class _TransferenciaFazendaFormPageState
                     _pageController.isEdit
                         ? 'Altera data, GTA e fazenda de destino. Os animais ficam os mesmos.'
                         : 'O animal vai para outra fazenda do mesmo titular. O caixa não muda. O custo continua no histórico.',
-                    style: const TextStyle(color: Color(0xFF3D6B4F), fontSize: 13),
+                    style: const TextStyle(
+                      color: Color(0xFF3D6B4F),
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _buildDestino(),
@@ -297,7 +300,8 @@ class _TransferenciaFazendaFormPageState
       options: [
         const AppSelectOption<int>(value: -1, label: 'Todas'),
         ..._pageController.animalCategories.map(
-          (item) => AppSelectOption<int>(value: item.id, label: item.nome.trim()),
+          (item) =>
+              AppSelectOption<int>(value: item.id, label: item.nome.trim()),
         ),
       ],
       onChanged: (value) => _pageController.onCategoryChanged(
@@ -321,7 +325,8 @@ class _TransferenciaFazendaFormPageState
       options: [
         if (hasFase) const AppSelectOption<int>(value: -1, label: 'Todas'),
         ..._pageController.animalSubcategories.map(
-          (item) => AppSelectOption<int>(value: item.id, label: item.nome.trim()),
+          (item) =>
+              AppSelectOption<int>(value: item.id, label: item.nome.trim()),
         ),
       ],
       onChanged: (value) => _pageController.onSubcategoryChanged(
@@ -463,7 +468,10 @@ class _TransferenciaFazendaFormPageState
         Row(
           children: [
             const Expanded(
-              child: Text('Selecione os animais', style: TextStyle(fontSize: 13)),
+              child: Text(
+                'Selecione os animais',
+                style: TextStyle(fontSize: 13),
+              ),
             ),
             TextButton(
               onPressed: _pageController.selectAllParcial,
@@ -483,7 +491,8 @@ class _TransferenciaFazendaFormPageState
               FilterChip(
                 label: Text(animal.brinco ?? ''),
                 selected: _pageController.isParcialSelected(animal.id),
-                onSelected: (_) => _pageController.toggleParcialAnimal(animal.id),
+                onSelected: (_) =>
+                    _pageController.toggleParcialAnimal(animal.id),
               ),
           ],
         ),
@@ -535,7 +544,10 @@ class _TransferenciaFazendaFormPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFF313131), fontSize: 14)),
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF313131), fontSize: 14),
+        ),
         const SizedBox(height: 6),
         AppSelectOverlay<T>(
           value: value,
@@ -559,7 +571,10 @@ class _TransferenciaFazendaFormPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFF313131), fontSize: 14)),
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF313131), fontSize: 14),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -617,7 +632,8 @@ class _ChoiceRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFD9EDE1) : const Color(0xFFF3F3F3),
           borderRadius: BorderRadius.circular(12),
@@ -625,7 +641,7 @@ class _ChoiceRow extends StatelessWidget {
             color: selected ? MyColors.colorPrimary : const Color(0xFFE0E0E0),
           ),
         ),
-        child: Text(label),
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }

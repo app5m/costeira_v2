@@ -628,7 +628,7 @@ class _BarChartPainter extends CustomPainter {
     final gridPaint = Paint()
       ..color = const Color(0xFFEAEAEA)
       ..strokeWidth = 1;
-    final barPaint = Paint()..color = const Color(0xFF0B8F3C);
+    final barPaint = Paint()..color = const Color(0xFF147AD6);
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
 
     for (var i = 0; i <= 2; i++) {

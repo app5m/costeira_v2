@@ -14,7 +14,7 @@ class AuthWebFrame extends StatelessWidget {
     required this.subtitle,
     required this.body,
     this.footer,
-    this.illustrationAsset = 'images/costeira_tela.png',
+    this.illustrationAsset = 'images/capa.jpg',
     this.illustrationAlignment = Alignment.center,
     this.fallbackRoute,
     this.showBack = true,
@@ -250,7 +250,7 @@ class _BrandPanel extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x0D001208), Color(0x52001A0D)],
+              colors: [Color(0x66001208), Color(0x99001A0D)],
               stops: [0, 1],
             ),
           ),

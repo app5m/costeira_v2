@@ -39,7 +39,7 @@ class _WelcomeHero extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Image.asset(
-          'images/costeira_tela.png',
+          'images/capa.jpg',
           fit: BoxFit.cover,
           alignment: compact ? Alignment.center : Alignment.centerRight,
         ),
@@ -48,7 +48,7 @@ class _WelcomeHero extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x0D001208), Color(0x52001A0D)],
+              colors: [Color(0x66001208), Color(0x99001A0D)],
             ),
           ),
         ),

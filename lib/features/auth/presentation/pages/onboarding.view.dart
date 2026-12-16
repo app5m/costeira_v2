@@ -24,7 +24,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   final onboardingPages = [
     _OnboardingData(
-      image: 'images/Onboarding1.png',
+      image: 'images/capa.jpg',
       tag: 'Bem-vindo',
       title: 'Conheça o Costeira',
       subtitle:
@@ -43,7 +43,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       iconThreeRow: 'icon/chart-area.svg',
     ),
     _OnboardingData(
-      image: 'images/Onboarding Screen2.png',
+      image: 'images/capa.jpg',
       tag: 'Não perca nada',
       title: 'Notificações',
       subtitle:
@@ -122,12 +122,16 @@ class _OnboardingStep extends StatelessWidget {
 
         return Stack(
           children: [
-            Positioned.fill(
+            // Foto ajustada à largura (menos zoom) e subida p/ mostrar a cabeça.
+            Positioned(
+              top: -(constraints.maxHeight * 0.05),
+              left: 0,
+              right: 0,
               child: Image.asset(
                 data.image,
                 width: double.infinity,
-                height: double.infinity,
-                fit: BoxFit.cover,
+                fit: BoxFit.fitWidth,
+                alignment: Alignment.topCenter,
               ),
             ),
             Positioned(

@@ -14,6 +14,8 @@ class FazendaUpsertRequestModel {
     return FazendaUpsertRequestModel._(
       _baseData(fazenda)
         ..addAll({'id': fazenda.id, 'status': fazenda.status})
+        // Email não atualiza — campo travado no form de edição.
+        ..remove('email')
         ..removeWhere((key, value) => value == null),
     );
   }

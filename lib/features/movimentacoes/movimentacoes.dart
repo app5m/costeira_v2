@@ -103,7 +103,7 @@ class _MovimentacoesState extends State<Movimentacoes> {
                   MaterialPageRoute(builder: (context) => Consumo()),
                 );
               },
-              child: buttonMotivetion('Consumo (carnear)'),
+              child: buttonMotivetion('Consumo interno'),
             ),
             const SizedBox(height: 16),
             GestureDetector(
@@ -113,7 +113,7 @@ class _MovimentacoesState extends State<Movimentacoes> {
                   MaterialPageRoute(builder: (context) => Transferencia()),
                 );
               },
-              child: buttonMotivetion('Transferências de campo'),
+              child: buttonMotivetion('Transferências entre fazendas'),
             ),
           ],
         ),

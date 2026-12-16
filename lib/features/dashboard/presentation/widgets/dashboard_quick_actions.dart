@@ -371,7 +371,7 @@ Future<void> _showSaidaSheet(BuildContext context) {
           _ActionItem(title: 'Morte', page: () => const AddMorte()),
           _ActionItem(title: 'Abigeato', page: () => const AddAbigeato()),
           _ActionItem(
-            title: 'Consumo (carnear)',
+            title: 'Consumo interno',
             page: () => const AddConsumoPage(),
           ),
         ],

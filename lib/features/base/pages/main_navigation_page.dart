@@ -44,6 +44,7 @@ import 'package:costeira/features/indicadores/presentation/web/indicadores_web_p
 import 'package:costeira/features/relatorios/presentation/web/relatorios_web_page.dart';
 import 'package:costeira/features/insumos/presentation/web/estoque_insumos_web_page.dart';
 import 'package:costeira/features/potreiros/presentation/web/potreiros_web_page.dart';
+import 'package:costeira/features/tasks/domain/entities/task_filter_entity.dart';
 import 'package:costeira/features/tasks/presentation/web/tasks_web_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,7 @@ class _MainNavigationPageState extends State<MainNavigationPage>
   bool _webFinanceiroAtivo = false;
   bool _webFinanceiroAbrirForm = false;
   bool _webFinanceiroAbrirInvestidores = false;
+  TaskFilterEntity? _webTasksInitialFilter;
   _WebSidebarSection _webSidebarSection = _WebSidebarSection.navigation;
   String _userDisplayName = '';
   DashboardWebToolbarData? _dashboardToolbarData;
@@ -638,7 +640,8 @@ class _MainNavigationPageState extends State<MainNavigationPage>
     return true;
   }
 
-  void _openWebTasks() {
+  void _openWebTasks({TaskFilterEntity? filter}) {
+    _webTasksInitialFilter = filter;
     _openWebProfileModule(slug: MenuSlug.tarefas, title: 'Tarefas');
   }
 
@@ -762,7 +765,14 @@ class _MainNavigationPageState extends State<MainNavigationPage>
       );
     }
     if (_activeWebProfileSlug == MenuSlug.tarefas) {
-      return TasksWebPage(key: ValueKey('$_shellGeracao-${MenuSlug.tarefas}'));
+      final filter = _webTasksInitialFilter;
+      return TasksWebPage(
+        key: ValueKey(
+          '$_shellGeracao-${MenuSlug.tarefas}-'
+          '${filter?.status ?? 's'}-${filter?.urgencia ?? 'u'}',
+        ),
+        initialFilter: filter,
+      );
     }
     if (_activeWebProfileSlug == MenuSlug.potreiros) {
       return PotreirosWebPage(
@@ -967,6 +977,7 @@ class _MainNavigationPageState extends State<MainNavigationPage>
                 onOpenFinanceiroForm: () => _openWebFinanceiro(abrirForm: true),
                 onOpenInvestidores: () =>
                     _openWebFinanceiro(abrirInvestidores: true),
+                onOpenTasks: _openWebTasks,
                 onToolbarChanged: (data) {
                   if (!mounted || data == null) return;
                   final prev = _dashboardToolbarData;

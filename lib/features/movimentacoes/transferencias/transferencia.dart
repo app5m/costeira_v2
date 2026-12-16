@@ -57,10 +57,8 @@ class _TransferenciaState extends State<Transferencia>
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => TransferenciaFazendaDetailPage(
-          item: item,
-          canEdit: canEdit,
-        ),
+        builder: (_) =>
+            TransferenciaFazendaDetailPage(item: item, canEdit: canEdit),
       ),
     );
     if (changed == true) {
@@ -139,7 +137,7 @@ class _TransferenciaState extends State<Transferencia>
               icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
             ),
             title: const Text(
-              'Transferências de campo',
+              'Transferências entre fazendas',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
@@ -285,7 +283,8 @@ class _TransferenciaState extends State<Transferencia>
                                 item: item,
                                 recebidas: recebidas,
                                 onDecidir: _decidir,
-                                onOpen: () => _openDetail(item, canEdit: !recebidas),
+                                onOpen: () =>
+                                    _openDetail(item, canEdit: !recebidas),
                               );
                             },
                           ),

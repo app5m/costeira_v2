@@ -60,20 +60,30 @@ class AppFormField extends StatelessWidget {
           textInputAction: textInputAction,
           obscureText: obscureText,
           readOnly: readOnly,
+          canRequestFocus: !readOnly,
           autocorrect: autocorrect,
           enableSuggestions: enableSuggestions,
           maxLength: maxLength,
           onChanged: onChanged,
           inputFormatters: inputFormatters,
           autofillHints: autofillHints,
-          style: const TextStyle(
-            color: Color(0xFF313131),
+          style: TextStyle(
+            color: readOnly ? const Color(0xFF8C8C8C) : const Color(0xFF313131),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: hintText,
-            suffixIcon: suffixIcon,
+            filled: readOnly ? true : null,
+            fillColor: readOnly ? const Color(0xFFF3F3F3) : null,
+            suffixIcon: suffixIcon ??
+                (readOnly
+                    ? const Icon(
+                        Icons.lock_outline,
+                        size: 18,
+                        color: Color(0xFF8C8C8C),
+                      )
+                    : null),
             counterText: maxLength == null ? null : '',
             hintStyle: const TextStyle(
               color: Color(0xFF8C8C8C),

@@ -579,8 +579,6 @@ IconData _iconeModulo(IndicadorModulo modulo) {
       return LucideIcons.beef;
     case 'Reprodução':
       return LucideIcons.heartPulse;
-    case 'Desfrute e saídas':
-      return LucideIcons.trendingUp;
     case 'Financeiro':
       return LucideIcons.wallet;
     default:
