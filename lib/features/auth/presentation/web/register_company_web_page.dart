@@ -7,6 +7,8 @@ import 'package:costeira/features/auth/models/register_draft.dart';
 import 'package:costeira/features/auth/presentation/web/auth_web_frame.dart';
 import 'package:costeira/features/auth/presentation/web/auth_web_validators.dart';
 import 'package:costeira/features/auth/repositories/auth_repository.dart';
+import 'package:costeira/features/auth/presentation/widgets/tipo_pessoa_selector.dart';
+import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
@@ -29,6 +31,7 @@ class _RegisterCompanyWebPageState extends State<RegisterCompanyWebPage> {
     filter: {'#': RegExp(r'\d')},
   );
   late final AuthRepository _authRepository;
+  int _tipoPessoa = WSConstantes.tipoPessoaJuridica;
   bool _isLookingUpCnpj = false;
   bool _isCnpjApproved = false;
   String? _cnpjMessage;
@@ -55,7 +58,9 @@ class _RegisterCompanyWebPageState extends State<RegisterCompanyWebPage> {
   Widget build(BuildContext context) {
     return AuthWebFrame(
       title: 'Cadastrar',
-      subtitle: 'Informe os dados da empresa para iniciar o cadastro.',
+      subtitle: _isFisica
+          ? 'Informe o tipo de pessoa para iniciar o cadastro.'
+          : 'Informe os dados da empresa para iniciar o cadastro.',
       fallbackRoute: AppRoutes.welcome,
       contentMaxWidth: 680,
       body: Form(
@@ -75,16 +80,23 @@ class _RegisterCompanyWebPageState extends State<RegisterCompanyWebPage> {
               ),
             ),
             const SizedBox(height: 20),
-            LayoutBuilder(
-              builder: (context, constraints) =>
-                  _buildCompanyFields(constraints.maxWidth),
+            TipoPessoaSelector(
+              value: _tipoPessoa,
+              onChanged: (value) => setState(() => _tipoPessoa = value),
             ),
+            if (!_isFisica) ...[
+              const SizedBox(height: 20),
+              LayoutBuilder(
+                builder: (context, constraints) =>
+                    _buildCompanyFields(constraints.maxWidth),
+              ),
+            ],
           ],
         ),
       ),
       footer: PrimaryButton(
         label: 'Avançar',
-        isLoading: _isLookingUpCnpj,
+        isLoading: !_isFisica && _isLookingUpCnpj,
         onPressed: _canSubmit ? _submit : null,
       ),
     );
@@ -174,6 +186,16 @@ class _RegisterCompanyWebPageState extends State<RegisterCompanyWebPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_isFisica) {
+      await Modular.to.pushNamed(
+        AppRoutes.registerResponsible,
+        arguments: const RegisterDraft(
+          tipoPessoa: WSConstantes.tipoPessoaFisica,
+        ),
+      );
       return;
     }
 
@@ -290,7 +312,10 @@ class _RegisterCompanyWebPageState extends State<RegisterCompanyWebPage> {
     }
   }
 
+  bool get _isFisica => _tipoPessoa == WSConstantes.tipoPessoaFisica;
+
   bool get _canSubmit =>
+      _isFisica ||
       _validateCnpj(_cnpjController.text) == null &&
       cleanDigits(_cnpjController.text).length == 14 &&
       _isCnpjApproved &&

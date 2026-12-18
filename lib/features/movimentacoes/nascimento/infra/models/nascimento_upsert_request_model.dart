@@ -10,20 +10,38 @@ class NascimentoUpsertRequestModel {
   factory NascimentoUpsertRequestModel.create(
     NascimentoUpsertEntity nascimento,
   ) {
+    final brincoMae = nascimento.brincoMae?.trim();
+    if (brincoMae != null && brincoMae.isNotEmpty) {
+      return NascimentoUpsertRequestModel._(
+        withSubUser(
+          {
+            'token': WSConstantes.token,
+            'app_users_id': nascimento.appUsersId,
+            'app_fazendas_id': nascimento.appFazendasId,
+            'data': nascimento.data,
+            'brinco_mae': brincoMae,
+            'brinco_cria': nascimento.brincoCria,
+            'sexo': nascimento.sexo,
+            'peso_total': nascimento.pesoTotal,
+            'obs': nascimento.obs,
+          }..removeWhere((key, value) => value == null),
+        ),
+      );
+    }
+
     return NascimentoUpsertRequestModel._(
       withSubUser(
         {
           'token': WSConstantes.token,
           'app_users_id': nascimento.appUsersId,
           'app_fazendas_id': nascimento.appFazendasId,
-          'sexo': nascimento.sexo,
-          'id_animal_mae': nascimento.idAnimalMae,
-          'brinco_cria': nascimento.brincoCria,
           'data': nascimento.data,
-          'peso_total': nascimento.pesoTotal,
-          'obs': nascimento.obs,
           'app_potreiros_id': nascimento.appPotreirosId,
           'app_animais_lotes_id': nascimento.appAnimaisLotesId,
+          'qtd_machos': nascimento.qtdMachos,
+          'qtd_femeas': nascimento.qtdFemeas,
+          'peso_total': nascimento.pesoTotal,
+          'obs': nascimento.obs,
         }..removeWhere((key, value) => value == null),
       ),
     );

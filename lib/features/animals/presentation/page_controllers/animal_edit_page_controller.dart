@@ -1,3 +1,4 @@
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_category_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_item_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_subcategory_entity.dart';
@@ -28,20 +29,6 @@ class AnimalEditPageController extends ChangeNotifier {
     pesoController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
   }
-
-  static const int matrixCategoryId = 10;
-  static const List<String> animalStatuses = [
-    'parida',
-    'prenhe',
-    'vazia',
-    'descarte',
-    'engorda',
-    'comprado',
-    'vendido',
-    'morto',
-    'abigeato',
-    'consumo',
-  ];
 
   final EditAnimalController _controller;
   final GetListController _getListController;
@@ -108,8 +95,17 @@ class AnimalEditPageController extends ChangeNotifier {
       selectedPotreiro?.nome ??
       _animal?.potreiro?.nome ??
       'Selecionar potreiro';
-  bool get requiresSubcategory => selectedCategoryId == matrixCategoryId;
-  bool get isFormValid => selectedCategoryId != null && selectedSexo > 0;
+  /// Toda categoria tem fases (subcategorias); a fase define o status possível.
+  bool get requiresSubcategory => subcategories.isNotEmpty;
+
+  /// Status (`condicao_atual`) permitidos para a fase escolhida.
+  List<String> get condicaoOpcoes =>
+      AnimalCondicao.opcoes(selectedSubcategoryId);
+  bool get shouldShowStatusField => condicaoOpcoes.isNotEmpty;
+  bool get isFormValid =>
+      selectedCategoryId != null &&
+      selectedSexo > 0 &&
+      (!requiresSubcategory || selectedSubcategoryId != null);
 
   bool get hasChanges {
     final currentAnimal = _animal;
@@ -129,7 +125,10 @@ class AnimalEditPageController extends ChangeNotifier {
             _normalizedPesoValue(currentAnimal.peso?.toString()) ||
         _normalizedValue(obsController.text) !=
             _normalizedValue(currentAnimal.obs) ||
-        selectedStatus != currentAnimal.status;
+        selectedStatus != AnimalCondicao.normalizar(
+          currentAnimal.appAnimaisSubcategoriasId,
+          currentAnimal.condicaoAtual,
+        );
   }
 
   Future<void> init(AnimalEntity animal) async {
@@ -141,9 +140,10 @@ class AnimalEditPageController extends ChangeNotifier {
     selectedBaseRacialId = animal.utBasesRaciaisId;
     selectedLotId = animal.appAnimaisLotesId;
     selectedPotreiroId = animal.appPotreirosId;
-    selectedStatus = animalStatuses.contains(animal.status)
-        ? animal.status
-        : null;
+    selectedStatus = AnimalCondicao.normalizar(
+      animal.appAnimaisSubcategoriasId,
+      animal.condicaoAtual,
+    );
     brincoController.text = animal.brinco ?? '';
     pesoController.text = animal.peso?.toString() ?? '';
     obsController.text = animal.obs ?? '';
@@ -180,6 +180,7 @@ class AnimalEditPageController extends ChangeNotifier {
     selectedSexo = value;
     selectedCategoryId = null;
     selectedSubcategoryId = null;
+    _syncStatus();
     notifyListeners();
     _loadSupportingData();
   }
@@ -187,11 +188,13 @@ class AnimalEditPageController extends ChangeNotifier {
   void onCategoryChanged(int? value) {
     selectedCategoryId = value;
     selectedSubcategoryId = null;
+    _syncStatus();
     notifyListeners();
   }
 
   void onSubcategoryChanged(int? value) {
     selectedSubcategoryId = value;
+    _syncStatus();
     notifyListeners();
   }
 
@@ -234,7 +237,7 @@ class AnimalEditPageController extends ChangeNotifier {
     if (requiresSubcategory && selectedSubcategoryId == null) {
       return const PageActionResult(
         isSuccess: false,
-        message: 'Selecione a subcategoria da matriz.',
+        message: 'Selecione a fase do animal.',
       );
     }
 
@@ -252,7 +255,8 @@ class AnimalEditPageController extends ChangeNotifier {
           brinco: _emptyToNull(brincoController.text),
           peso: _normalizePeso(pesoController.text),
           obs: _emptyToNull(obsController.text),
-          status: selectedStatus,
+          // `null` limpa a condição quando a fase não tem status.
+          condicaoAtual: shouldShowStatusField ? selectedStatus : null,
         ),
       );
 
@@ -288,17 +292,23 @@ class AnimalEditPageController extends ChangeNotifier {
       selectedCategoryId = categories.first.id;
     }
 
-    if (!requiresSubcategory || subcategories.isEmpty) {
-      selectedSubcategoryId = null;
-    } else if (!subcategories.any((item) => item.id == selectedSubcategoryId)) {
+    if (!subcategories.any((item) => item.id == selectedSubcategoryId)) {
       selectedSubcategoryId = null;
     }
+    _syncStatus();
 
     if (basesRaciais.isEmpty) {
       selectedBaseRacialId = null;
     } else if (!basesRaciais.any((item) => item.id == selectedBaseRacialId)) {
       selectedBaseRacialId = basesRaciais.first.id;
     }
+  }
+
+  void _syncStatus() {
+    selectedStatus = AnimalCondicao.normalizar(
+      selectedSubcategoryId,
+      selectedStatus,
+    );
   }
 
   String? _emptyToNull(String value) {

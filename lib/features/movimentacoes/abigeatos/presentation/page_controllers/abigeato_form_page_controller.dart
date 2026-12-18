@@ -5,6 +5,8 @@ import 'package:costeira/features/movimentacoes/abigeatos/domain/entities/abigea
 import 'package:costeira/features/movimentacoes/abigeatos/domain/entities/abigeato_upsert_entity.dart';
 import 'package:costeira/features/movimentacoes/abigeatos/presentation/controllers/add_abigeato_controller.dart';
 import 'package:costeira/features/movimentacoes/abigeatos/presentation/controllers/edit_abigeato_controller.dart';
+import 'package:costeira/features/potreiros/domain/entities/potreiro_entity.dart';
+import 'package:costeira/features/potreiros/presentation/controllers/list_potreiros_controller.dart';
 import 'package:flutter/material.dart';
 
 class AbigeatoFormPageController extends ChangeNotifier {
@@ -12,10 +14,12 @@ class AbigeatoFormPageController extends ChangeNotifier {
     this._addController,
     this._editController,
     this._animalsController,
+    this._potreirosController,
   ) {
     _addController.addListener(notifyListeners);
     _editController.addListener(notifyListeners);
     _animalsController.addListener(notifyListeners);
+    _potreirosController.addListener(notifyListeners);
     dataController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
     animalFilterController.addListener(notifyListeners);
@@ -24,6 +28,7 @@ class AbigeatoFormPageController extends ChangeNotifier {
   final AddAbigeatoController _addController;
   final EditAbigeatoController _editController;
   final ListAnimalsController _animalsController;
+  final ListPotreirosController _potreirosController;
 
   final TextEditingController dataController = TextEditingController();
   final TextEditingController obsController = TextEditingController();
@@ -31,18 +36,30 @@ class AbigeatoFormPageController extends ChangeNotifier {
 
   AbigeatoUpsertEntity? _editingAbigeato;
   List<AnimalEntity> _selectedAnimais = const [];
+  int? selectedPotreiroId;
 
   bool get isEdit => _editingAbigeato?.id != null;
   bool get isLoading =>
       _addController.isLoading ||
       _editController.isLoading ||
-      _animalsController.isLoading;
+      _animalsController.isLoading ||
+      _potreirosController.isLoading;
   String? get errorMessage =>
       _addController.errorMessage ??
       _editController.errorMessage ??
-      _animalsController.errorMessage;
+      _animalsController.errorMessage ??
+      _potreirosController.errorMessage;
   List<AnimalEntity> get animais => _animalsController.animals;
   List<AnimalEntity> get selectedAnimais => _selectedAnimais;
+  List<PotreiroEntity> get potreiros => _potreirosController.potreiros;
+
+  PotreiroEntity? get selectedPotreiro {
+    try {
+      return potreiros.firstWhere((item) => item.id == selectedPotreiroId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   List<AnimalEntity> get filteredAnimais {
     final filter = animalFilterController.text.trim().toLowerCase();
@@ -70,13 +87,22 @@ class AbigeatoFormPageController extends ChangeNotifier {
     if (abigeato != null) {
       dataController.text = abigeato.data;
       obsController.text = abigeato.obs ?? '';
+      selectedPotreiroId = abigeato.appPotreirosId;
+    } else {
+      selectedPotreiroId = null;
     }
 
-    if (!isEdit) {
-      try {
-        await _animalsController.load();
-      } catch (_) {}
-    }
+    try {
+      await Future.wait([
+        _potreirosController.load(),
+        if (!isEdit) _animalsController.load(),
+      ]);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void onPotreiroChanged(int? value) {
+    selectedPotreiroId = value;
     notifyListeners();
   }
 
@@ -98,6 +124,7 @@ class AbigeatoFormPageController extends ChangeNotifier {
   }
 
   Future<void> reloadAnimais() => _animalsController.reload();
+  Future<void> reloadPotreiros() => _potreirosController.load();
 
   Future<PageActionResult> submit() async {
     final validation = _validateForm();
@@ -107,6 +134,7 @@ class AbigeatoFormPageController extends ChangeNotifier {
 
     final entity = AbigeatoUpsertEntity(
       id: _editingAbigeato?.id,
+      appPotreirosId: selectedPotreiroId,
       data: dataController.text.trim(),
       obs: _emptyToNull(obsController.text),
       animais: isEdit
@@ -176,6 +204,7 @@ class AbigeatoFormPageController extends ChangeNotifier {
     _addController.removeListener(notifyListeners);
     _editController.removeListener(notifyListeners);
     _animalsController.removeListener(notifyListeners);
+    _potreirosController.removeListener(notifyListeners);
     dataController.dispose();
     obsController.dispose();
     animalFilterController.dispose();

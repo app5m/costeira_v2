@@ -25,6 +25,8 @@ class AbortoModel extends AbortoEntity {
     super.appAnimaisLotesId,
     super.potreiro,
     super.lote,
+    super.tipoLancamento,
+    super.quantidadeAbortos,
   });
 
   factory AbortoModel.fromJson(Map<String, dynamic> json) {
@@ -65,6 +67,9 @@ class AbortoModel extends AbortoEntity {
       ),
       potreiro: MovimentacaoReferenceModel.maybeFromJson(json['potreiro']),
       lote: MovimentacaoReferenceModel.maybeFromJson(json['lote']),
+      tipoLancamento: json['tipo_lancamento']?.toString(),
+      quantidadeAbortos:
+          int.tryParse(json['quantidade_abortos']?.toString() ?? ''),
     );
   }
 

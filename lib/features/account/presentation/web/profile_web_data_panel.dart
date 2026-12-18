@@ -1,8 +1,8 @@
+import 'package:costeira/features/account/utils/avatar_url.dart';
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/components/app_buttons.dart';
 import 'package:costeira/core/components/app_form_field.dart';
 import 'package:costeira/core/components/app_snack.dart';
-import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:costeira/core/platform/local_file.dart';
 import 'package:costeira/core/services/image_picker_service.dart';
 import 'package:costeira/features/account/models/account_profile.dart';
@@ -235,17 +235,7 @@ class _PersonalDataFormState extends State<_PersonalDataForm> {
     super.dispose();
   }
 
-  String? get _avatarUrl {
-    final avatar = widget.profile?.avatar.trim() ?? '';
-    if (avatar.isEmpty) return null;
-    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
-      return avatar;
-    }
-    if (avatar.startsWith('/')) {
-      return '${Uri.parse(WSConstantes.urlBase).origin}$avatar';
-    }
-    return null;
-  }
+  String? get _avatarUrl => resolveAvatarUrl(widget.profile?.avatar);
 
   @override
   Widget build(BuildContext context) {
@@ -479,9 +469,16 @@ class _PersonalDataFormState extends State<_PersonalDataForm> {
         imagePath: file.path,
       );
       _message(response.message, isError: !response.isSuccess);
-      if (response.isSuccess) await widget.onReloadProfile();
+      if (response.isSuccess) {
+        AvatarCache.bump();
+        await widget.onReloadProfile();
+      } else if (mounted) {
+        // Upload falhou: API preserva a foto anterior.
+        setState(() => _preview = null);
+      }
     } on ApiException catch (error) {
       _message(error.message);
+      if (mounted) setState(() => _preview = null);
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

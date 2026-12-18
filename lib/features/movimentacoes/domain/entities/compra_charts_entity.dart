@@ -17,6 +17,8 @@ class CompraChartsEntity {
     required this.totalComprado,
     required this.kgTotais,
     required this.precoMedio,
+    this.precoMedioKg = 'R\$ 0,00',
+    this.precoMedioCabeca = 'R\$ 0,00',
     required this.totalCabecas,
     required this.valorTotalMesAMes,
   });
@@ -24,6 +26,13 @@ class CompraChartsEntity {
   final String totalComprado;
   final double kgTotais;
   final String precoMedio;
+
+  /// Valor total ÷ quilos totais.
+  final String precoMedioKg;
+
+  /// Valor total ÷ total de cabeças.
+  final String precoMedioCabeca;
+
   final int totalCabecas;
   final List<CompraMonthlyValueEntity> valorTotalMesAMes;
 

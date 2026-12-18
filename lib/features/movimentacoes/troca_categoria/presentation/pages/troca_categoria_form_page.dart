@@ -1,4 +1,6 @@
 import 'package:costeira/core/common/get_list/domain/entities/list_category_entity.dart';
+import 'package:costeira/core/common/get_list/domain/entities/list_subcategory_entity.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/adaptive_selection_modal.dart';
@@ -179,26 +181,38 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
                     readOnly: true,
                     onTap: _selectDate,
                   ),
-                  PotreiroSelectorField(
-                    label: 'Potreiro',
-                    value: _pageController.selectedPotreiroLabel,
-                    onTap: _selectPotreiro,
-                    isLoading: _pageController.isLoading,
-                  ),
-                  AnimalLotSelectorField(
-                    label: 'Lote',
-                    value: _pageController.selectedLoteLabel,
-                    onTap: _selectLote,
-                    isLoading: _pageController.isLoading,
-                  ),
-                  _buildCategoriaDestinoSelect(),
+                  if (!_pageController.isEdit) _buildAnimalsSummary(),
+                  if (_pageController.isEdit ||
+                      _pageController.selectedAnimais.isNotEmpty) ...[
+                    _buildCategoriaDestinoSelect(),
+                    if (!_pageController.isEdit) ...[
+                      _buildFaseSelect(),
+                      if (_pageController.showCondicaoSelect)
+                        _buildCondicaoSelect(),
+                    ],
+                  ],
+                  if (_pageController.isEdit ||
+                      _pageController.selectedCategoriaDestinoId != null) ...[
+                    PotreiroSelectorField(
+                      label: 'Potreiro',
+                      value: _pageController.selectedPotreiroLabel,
+                      onTap: _selectPotreiro,
+                      isLoading: _pageController.isLoading,
+                    ),
+                    AnimalLotSelectorField(
+                      label: 'Lote',
+                      value: _pageController.selectedLoteLabel,
+                      onTap: _selectLote,
+                      isLoading: _pageController.isLoading,
+                    ),
+                  ],
                   _buildTextField(
                     controller: _pageController.obsController,
                     label: 'Observações',
                     hint: 'Digite observações sobre a troca',
                     maxLines: 3,
                   ),
-                  _buildAnimalsSummary(),
+                  if (_pageController.isEdit) _buildAnimalsSummary(),
                   if (_pageController.errorMessage != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -224,6 +238,9 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
   }
 
   Widget _buildCategoriaDestinoSelect() {
+    final destinos = _pageController.isEdit
+        ? _pageController.categorias
+        : _pageController.categoriasDestinoPermitidas;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -241,10 +258,97 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
         AppSelectOverlay<int>(
           value: _pageController.selectedCategoriaDestinoId,
           placeholder: _pageController.selectedCategoriaDestinoLabel,
-          options: _pageController.categorias
-              .map(_categoryOption)
-              .toList(growable: false),
-          onChanged: _pageController.onCategoriaDestinoChanged,
+          options: [
+            if (!_pageController.isEdit)
+              const AppSelectOption<int>(
+                value: -1,
+                label: 'Não alterar categoria',
+              ),
+            ...destinos.map(_categoryOption),
+          ],
+          enabled: _pageController.isEdit || destinos.isNotEmpty,
+          onChanged: (value) {
+            if (value == -1) {
+              _pageController.onCategoriaDestinoChanged(null);
+              return;
+            }
+            _pageController.onCategoriaDestinoChanged(value);
+          },
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildFaseSelect() {
+    final fases = _pageController.fasesPermitidas;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Fase',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w400,
+            height: 1.50,
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<int>(
+          value: _pageController.selectedFaseId,
+          placeholder: _pageController.selectedFaseLabel,
+          options: [
+            const AppSelectOption<int>(value: -1, label: 'Não alterar fase'),
+            ...fases.map(_faseOption),
+          ],
+          enabled: fases.isNotEmpty,
+          onChanged: (value) {
+            if (value == -1) {
+              _pageController.onFaseChanged(null);
+              return;
+            }
+            _pageController.onFaseChanged(value);
+          },
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildCondicaoSelect() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Status',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w400,
+            height: 1.50,
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<String>(
+          value: _pageController.selectedCondicaoAtual,
+          placeholder: _pageController.selectedCondicaoLabel,
+          options: [
+            const AppSelectOption<String>(
+              value: '',
+              label: 'Não alterar status',
+            ),
+            ..._pageController.condicoesPermitidas.map(_condicaoOption),
+          ],
+          onChanged: (value) {
+            if (value == null || value.isEmpty) {
+              _pageController.onCondicaoAtualChanged(null);
+              return;
+            }
+            _pageController.onCondicaoAtualChanged(value);
+          },
         ),
         const SizedBox(height: 18),
       ],
@@ -253,6 +357,17 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
 
   AppSelectOption<int> _categoryOption(ListCategoryEntity category) {
     return AppSelectOption<int>(value: category.id, label: category.nome);
+  }
+
+  AppSelectOption<int> _faseOption(ListSubcategoryEntity fase) {
+    return AppSelectOption<int>(value: fase.id, label: fase.nome);
+  }
+
+  AppSelectOption<String> _condicaoOption(String codigo) {
+    return AppSelectOption<String>(
+      value: codigo,
+      label: AnimalCondicao.rotulo(codigo) ?? codigo,
+    );
   }
 
   Widget _buildAnimalsSummary() {

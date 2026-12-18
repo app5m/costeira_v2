@@ -1,6 +1,7 @@
 class WSConstantes {
   static const String urlBase = 'https://costeira.app.br/v2/apiv3/user';
   static const String menuIconsBase = 'https://costeira.app.br/uploads/icones';
+  static const String avatarBase = 'https://costeira.app.br/v2/uploads/avatar';
   static const String token = 'Q0NW47kj';
 
   static const String doisFatores = '/usuarios/doisFatores';
@@ -19,8 +20,19 @@ class WSConstantes {
   static const String manejosAdicionarAnimal = '/manejos/adicionarAnimal';
   static const String manejosAdicionarCampo = '/manejos/adicionarCampo';
   static const String manejosAdicionarReprodutivo = '/manejos/adicionarReprodutivo';
+  static const String manejosReferenciaPesagem = '/manejos/referenciaPesagem';
   static const String manejosListar = '/manejos/listar';
   static const String manejosExcluir = '/manejos/excluir';
+  static const String movimentacoesOpcoesTrocaCategoria =
+      '/movimentacoes/opcoesTrocaCategoria';
+  static const String financeiroPendenciasProdutivo =
+      '/financeiro/pendenciasProdutivo';
+  static const String financeiroConfirmarRevisaoProdutivo =
+      '/financeiro/confirmarRevisaoProdutivo';
+  static const String financeiroConfigurarEstoqueInsumos =
+      '/financeiro/configurarEstoqueInsumos';
+  static const String financeiroApropriacoesInsumos =
+      '/financeiro/apropriacoesInsumos';
   static const String dashboardListar = '/dashboard/listar';
   static const String indicadoresLista = '/indicadores/lista';
   static const String relatoriosLista = '/relatorios/lista';
@@ -66,6 +78,8 @@ class WSConstantes {
       '/movimentacoes/adicionarCompra';
   static const String movimentacoesAdicionarVenda =
       '/movimentacoes/adicionarVenda';
+  static const String movimentacoesListarCausasMorte =
+      '/movimentacoes/listarCausasMorte';
   static const String movimentacoesAdicionarMorte =
       '/movimentacoes/adicionarMorte';
   static const String movimentacoesAdicionarNascimento =

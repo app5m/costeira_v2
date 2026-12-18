@@ -4,6 +4,7 @@ import 'package:costeira/core/components/primary_app_bar.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
 import 'package:costeira/features/fazendas/presentation/helpers/open_fazenda_dados_cadastrais.dart';
 import 'package:costeira/features/fazendas/presentation/page_controllers/fazenda_form_page_controller.dart';
+import 'package:costeira/features/fazendas/presentation/widgets/controla_estoque_insumos_switch.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -57,6 +58,10 @@ class _FazendaFormPageState extends State<FazendaFormPage> {
     if (result.isSuccess) {
       if (widget.embedded) {
         AppSnackBar.show(context: context, message: result.message);
+        // Recarrega a fazenda salva: próximo "Salvar" vira edição, não duplica.
+        final farm = await resolveFazendaDadosCadastrais();
+        if (!mounted) return;
+        await _pageController.init(fazenda: farm);
         widget.onSaved?.call();
         return;
       }
@@ -79,7 +84,7 @@ class _FazendaFormPageState extends State<FazendaFormPage> {
           ),
         ),
         content: const Text(
-          'A fazenda será removida. Esta ação não pode ser desfeita.',
+          'A fazenda será desativada e o histórico continua vinculado a ela. Depois você poderá cadastrar outra, inclusive com os mesmos dados.',
           style: TextStyle(fontFamily: 'Montserrat', fontSize: 13),
         ),
         actions: [
@@ -249,6 +254,10 @@ class _FazendaFormPageState extends State<FazendaFormPage> {
                         controller: _pageController.razaoSocialController,
                         readOnly: _pageController.mesmoCnpj,
                       ),
+                      if (_pageController.isEditing) ...[
+                        const SizedBox(height: 8),
+                        const ControlaEstoqueInsumosSwitch(),
+                      ],
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,

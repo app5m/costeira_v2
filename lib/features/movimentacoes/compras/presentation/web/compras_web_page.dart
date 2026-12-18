@@ -3,6 +3,7 @@ import 'package:costeira/core/components/sub_user_flag.dart';
 import 'package:costeira/core/components/web_dialog_frame.dart';
 import 'package:costeira/core/components/web_empty_state.dart';
 import 'package:costeira/core/components/web_page_dialog.dart';
+import 'package:costeira/features/movimentacoes/compras/domain/compra_valor_quilo.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/controllers/get_compra_charts_controller.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/page_controllers/compras_list_page_controller.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/page_controllers/compras_page_controller.dart';
@@ -214,7 +215,8 @@ class _ComprasWebPageState extends State<ComprasWebPage>
     AppSnackBar.show(
       context: context,
       message: message ?? 'Compra excluida com sucesso.',
-      isError: message != null,
+      isError:
+          message != null && !_listController.ultimaAcaoFoiRevisaoFinanceira,
     );
   }
 
@@ -549,8 +551,15 @@ class _ComprasWebPageState extends State<ComprasWebPage>
                         SizedBox(
                           width: cardWidth,
                           child: _MetricCard(
-                            title: 'Preço médio',
-                            value: data.precoMedio,
+                            title: 'Preço médio do kg',
+                            value: data.precoMedioKg,
+                          ),
+                        ),
+                        SizedBox(
+                          width: cardWidth,
+                          child: _MetricCard(
+                            title: 'Preço médio da cabeça',
+                            value: data.precoMedioCabeca,
                           ),
                         ),
                         SizedBox(
@@ -1062,6 +1071,11 @@ class _CompraDetailsWebDialog extends StatelessWidget {
             label: 'Valor unitário',
             value: compra.valorUnitario,
           ),
+          if (valorPorQuiloDaCompra(compra) != null)
+            _DetailField(
+              label: 'Valor por quilo',
+              value: valorPorQuiloDaCompra(compra),
+            ),
           _DetailField(
             label: 'Fornecedor',
             value: _readableName(compra.fornecedor),

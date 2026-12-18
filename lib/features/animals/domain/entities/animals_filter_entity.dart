@@ -11,6 +11,7 @@ class AnimalsFilterEntity {
     this.brinco,
     this.brincoOnly = false,
     this.status,
+    this.condicaoAtual,
   });
 
   final int appUsersId;
@@ -24,6 +25,7 @@ class AnimalsFilterEntity {
   final String? brinco;
   final bool brincoOnly;
   final String? status;
+  final String? condicaoAtual;
 
   AnimalsFilterEntity copyWith({
     int? appUsersId,
@@ -37,6 +39,7 @@ class AnimalsFilterEntity {
     String? brinco,
     bool? brincoOnly,
     String? status,
+    String? condicaoAtual,
   }) {
     return AnimalsFilterEntity(
       appUsersId: appUsersId ?? this.appUsersId,
@@ -52,6 +55,7 @@ class AnimalsFilterEntity {
       brinco: brinco ?? this.brinco,
       brincoOnly: brincoOnly ?? this.brincoOnly,
       status: status ?? this.status,
+      condicaoAtual: condicaoAtual ?? this.condicaoAtual,
     );
   }
 }

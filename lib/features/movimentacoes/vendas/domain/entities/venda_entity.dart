@@ -1,5 +1,6 @@
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_animal_entity.dart';
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_destino_entity.dart';
+import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_gmd_entity.dart';
 
 class VendaEntity {
   const VendaEntity({
@@ -26,6 +27,7 @@ class VendaEntity {
     this.animais = const [],
     this.destinos = const [],
     this.subUsuarioNome,
+    this.gmdVenda,
   });
 
   final int id;
@@ -51,4 +53,5 @@ class VendaEntity {
   final List<VendaAnimalEntity> animais;
   final List<VendaDestinoEntity> destinos;
   final String? subUsuarioNome;
+  final VendaGmdEntity? gmdVenda;
 }

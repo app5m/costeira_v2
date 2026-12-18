@@ -4,6 +4,7 @@ import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/storage/session_storage.dart';
 import 'package:costeira/core/services/image_picker_service.dart';
 import 'package:costeira/features/account/models/account_profile.dart';
+import 'package:costeira/features/account/utils/avatar_url.dart';
 import 'package:costeira/features/account/repositories/account_repository.dart';
 import 'package:costeira/features/auth/models/user_session.dart';
 import 'package:costeira/features/fazendas/presentation/pages/fazenda_form_page.dart';
@@ -215,6 +216,8 @@ class _ResponsibleDataTabState extends State<_ResponsibleDataTab> {
     }
   }
 
+  String? get _avatarUrl => resolveAvatarUrl(widget.profile?.avatar);
+
   void _applyProfile() {
     final profile = widget.profile;
     final session = widget.session;
@@ -257,8 +260,14 @@ class _ResponsibleDataTabState extends State<_ResponsibleDataTab> {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: const Color(0xFFEBEBEB),
-                    backgroundImage: _selectedImage,
-                    child: _selectedImage == null
+                    backgroundImage:
+                        _selectedImage ??
+                        (_avatarUrl == null ? null : NetworkImage(_avatarUrl!)),
+                    onBackgroundImageError:
+                        _selectedImage == null && _avatarUrl != null
+                        ? (_, __) {}
+                        : null,
+                    child: _selectedImage == null && _avatarUrl == null
                         ? SvgPicture.asset(
                             'icon/user-round.svg',
                             width: 40,
@@ -429,9 +438,16 @@ class _ResponsibleDataTabState extends State<_ResponsibleDataTab> {
         imagePath: pickedFile.path,
       );
       _showMessage(response.message, isError: !response.isSuccess);
-      await widget.onReloadProfile();
+      if (response.isSuccess) {
+        AvatarCache.bump();
+        await widget.onReloadProfile();
+      } else if (mounted) {
+        // Upload falhou: API preserva a foto anterior.
+        setState(() => _selectedImage = null);
+      }
     } on ApiException catch (error) {
       _showMessage(error.message);
+      if (mounted) setState(() => _selectedImage = null);
     } finally {
       if (mounted) {
         setState(() {

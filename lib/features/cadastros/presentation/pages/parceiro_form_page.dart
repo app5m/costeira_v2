@@ -113,14 +113,14 @@ class _ParceiroFormPageState extends State<ParceiroFormPage> {
                   ),
                   const SizedBox(height: 16),
                   AppFormField(
-                    label: 'E-mail',
+                    label: 'E-mail (opcional)',
                     hintText: 'email@exemplo.com',
                     keyboardType: TextInputType.emailAddress,
                     controller: _pageController.emailController,
                   ),
                   const SizedBox(height: 16),
                   AppFormField(
-                    label: 'Celular',
+                    label: 'Celular (opcional)',
                     hintText: '(00) 00000-0000',
                     keyboardType: TextInputType.phone,
                     controller: _pageController.celularController,
@@ -129,7 +129,7 @@ class _ParceiroFormPageState extends State<ParceiroFormPage> {
                   const SizedBox(height: 16),
                   if (_pageController.isPessoaFisica)
                     AppFormField(
-                      label: 'CPF',
+                      label: 'CPF (opcional)',
                       hintText: '000.000.000-00',
                       keyboardType: TextInputType.number,
                       controller: _pageController.cpfController,
@@ -137,7 +137,7 @@ class _ParceiroFormPageState extends State<ParceiroFormPage> {
                     )
                   else ...[
                     AppFormField(
-                      label: 'CNPJ',
+                      label: 'CNPJ (opcional)',
                       hintText: '00.000.000/0000-00',
                       keyboardType: TextInputType.number,
                       controller: _pageController.cnpjController,
@@ -177,13 +177,13 @@ class _ParceiroFormPageState extends State<ParceiroFormPage> {
                     ],
                     const SizedBox(height: 16),
                     AppFormField(
-                      label: 'Nome fantasia',
+                      label: 'Nome fantasia (opcional)',
                       hintText: 'Nome fantasia',
                       controller: _pageController.nomeFantasiaController,
                     ),
                     const SizedBox(height: 16),
                     AppFormField(
-                      label: 'Razão social',
+                      label: 'Razão social (opcional)',
                       hintText: 'Razão social',
                       controller: _pageController.razaoSocialController,
                     ),
@@ -192,17 +192,18 @@ class _ParceiroFormPageState extends State<ParceiroFormPage> {
                   AddressAutocompleteField(
                     controller: _pageController.enderecoController,
                     placesService: _placesService,
+                    label: 'Endereço (opcional)',
                   ),
                   const SizedBox(height: 16),
                   AppFormField(
-                    label: 'Número',
+                    label: 'Número (opcional)',
                     hintText: '100',
                     keyboardType: TextInputType.text,
                     controller: _pageController.numeroController,
                   ),
                   const SizedBox(height: 16),
                   AppFormField(
-                    label: 'Complemento',
+                    label: 'Complemento (opcional)',
                     hintText: 'Casa, sala...',
                     controller: _pageController.complementoController,
                   ),

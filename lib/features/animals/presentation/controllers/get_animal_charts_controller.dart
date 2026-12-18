@@ -3,12 +3,17 @@ import 'package:costeira/core/storage/session_storage.dart';
 import 'package:costeira/features/animals/domain/entities/animal_charts_entity.dart';
 import 'package:costeira/features/animals/domain/entities/animal_charts_filter_entity.dart';
 import 'package:costeira/features/animals/domain/usecases/get_animal_charts_usecase.dart';
+import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:flutter/foundation.dart';
 
 class GetAnimalChartsController extends ChangeNotifier {
-  GetAnimalChartsController(this._getAnimalChartsUsecase);
+  GetAnimalChartsController(
+    this._getAnimalChartsUsecase,
+    this._resolveCurrentFarmId,
+  );
 
   final GetAnimalChartsUsecase _getAnimalChartsUsecase;
+  final ResolveCurrentFarmId _resolveCurrentFarmId;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -28,7 +33,17 @@ class GetAnimalChartsController extends ChangeNotifier {
         throw ApiException('Usuário não autenticado.');
       }
 
-      final filter = AnimalChartsFilterEntity(appUsersId: user.id);
+      int? farmId;
+      try {
+        farmId = await _resolveCurrentFarmId(userId: user.id);
+      } catch (_) {
+        farmId = await SessionStorage.getSelectedFarmId();
+      }
+
+      final filter = AnimalChartsFilterEntity(
+        appUsersId: user.id,
+        appFazendasId: farmId,
+      );
       _charts = await _getAnimalChartsUsecase(filter);
     } on ApiException catch (error) {
       _errorMessage = error.message;

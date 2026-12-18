@@ -13,6 +13,8 @@ class MovimentacaoChartsFilterRequestModel {
       'token': WSConstantes.token,
       'app_users_id': filter.appUsersId,
       'mes_ano': filter.mesAno,
+      if (filter.appFazendasId != null)
+        'app_fazendas_id': filter.appFazendasId,
     });
   }
 }

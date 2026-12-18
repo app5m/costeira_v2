@@ -12,6 +12,7 @@ class AnimalUpsertRequestModel {
       withSubUser({
         'token': WSConstantes.token,
         'app_users_id': animal.appUsersId,
+        'app_fazendas_id': animal.appFazendasId,
         'app_animais_categorias_id': animal.appAnimaisCategoriasId,
         'app_animais_subcategorias_id': animal.appAnimaisSubcategoriasId,
         'ut_bases_raciais_id': animal.utBasesRaciaisId,
@@ -21,7 +22,7 @@ class AnimalUpsertRequestModel {
         'brinco': animal.brinco,
         'peso': animal.peso,
         'obs': animal.obs,
-        'status': animal.status,
+        'condicao_atual': animal.condicaoAtual,
       }..removeWhere((key, value) => value == null),
       ),
     );
@@ -33,6 +34,7 @@ class AnimalUpsertRequestModel {
         'token': WSConstantes.token,
         'id': animal.id,
         'app_users_id': animal.appUsersId,
+        'app_fazendas_id': animal.appFazendasId,
         'app_animais_categorias_id': animal.appAnimaisCategoriasId,
         'app_animais_subcategorias_id': animal.appAnimaisSubcategoriasId,
         'ut_bases_raciais_id': animal.utBasesRaciaisId,
@@ -42,8 +44,10 @@ class AnimalUpsertRequestModel {
         'brinco': animal.brinco,
         'peso': animal.peso,
         'obs': animal.obs,
-        'status': animal.status,
-      }..removeWhere((key, value) => value == null),
+      }
+        ..removeWhere((key, value) => value == null)
+        // Na edição, `condicao_atual: null` limpa a condição do animal.
+        ..['condicao_atual'] = animal.condicaoAtual,
       ),
     );
   }

@@ -34,11 +34,18 @@ class VendasListPageController extends ChangeNotifier {
     }
   }
 
+  bool ultimaAcaoFoiRevisaoFinanceira = false;
+
   Future<String?> deleteVenda(VendaEntity venda) async {
+    ultimaAcaoFoiRevisaoFinanceira = false;
     try {
       final result = await _deleteController.delete(venda.id);
       if (result == null || !result.isSuccess) {
         return result?.message ?? 'Nao foi possivel excluir a venda.';
+      }
+      if (result.revisaoFinanceiraPendente) {
+        ultimaAcaoFoiRevisaoFinanceira = true;
+        return result.message;
       }
 
       _listController.removeById(venda.id);

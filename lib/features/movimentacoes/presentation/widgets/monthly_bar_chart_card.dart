@@ -76,15 +76,34 @@ class _MonthlyBarChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const left = 54.0;
     const bottom = 34.0;
     const top = 12.0;
     const right = 12.0;
-    final chartWidth = size.width - left - right;
-    final chartHeight = size.height - top - bottom;
     final maxValue = _niceMax(
       points.map((item) => item.value).fold<double>(0, math.max),
     );
+    const axisStyle = TextStyle(
+      color: Color(0xFF9E9E9E),
+      fontSize: 12,
+      fontFamily: 'Montserrat',
+    );
+    // Largura do eixo Y = maior rotulo (evita quebra de linha "R$ / 300k").
+    var labelsWidth = 0.0;
+    final measurer = TextPainter(
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    );
+    for (var i = 0; i <= 4; i++) {
+      measurer.text = TextSpan(
+        text: axisLabelBuilder(maxValue * (1 - i / 4)),
+        style: axisStyle,
+      );
+      measurer.layout();
+      labelsWidth = math.max(labelsWidth, measurer.width);
+    }
+    final left = labelsWidth + 12;
+    final chartWidth = size.width - left - right;
+    final chartHeight = size.height - top - bottom;
 
     final gridPaint = Paint()
       ..color = const Color(0xFFECECEC)
@@ -93,7 +112,10 @@ class _MonthlyBarChartPainter extends CustomPainter {
       ..color = const Color(0xFF008B42)
       ..strokeCap = StrokeCap.round
       ..strokeWidth = math.min(14, chartWidth / (points.length * 3));
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    );
 
     for (var i = 0; i <= 4; i++) {
       final ratio = i / 4;
@@ -106,13 +128,9 @@ class _MonthlyBarChartPainter extends CustomPainter {
 
       textPainter.text = TextSpan(
         text: axisLabelBuilder(maxValue * (1 - ratio)),
-        style: const TextStyle(
-          color: Color(0xFF9E9E9E),
-          fontSize: 12,
-          fontFamily: 'Montserrat',
-        ),
+        style: axisStyle,
       );
-      textPainter.layout(maxWidth: left - 8);
+      textPainter.layout();
       textPainter.paint(canvas, Offset(0, y - textPainter.height / 2));
     }
 

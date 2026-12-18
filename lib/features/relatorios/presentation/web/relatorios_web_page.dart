@@ -456,10 +456,6 @@ class _RelatoriosWebPageState extends State<RelatoriosWebPage> {
                 style: subtituloRelatorio,
               ),
             ],
-            if (_controller.lista.limitacoes.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              LimitacoesRelatorio(itens: _controller.lista.limitacoes),
-            ],
           ],
         );
       },

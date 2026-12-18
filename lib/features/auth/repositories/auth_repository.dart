@@ -84,24 +84,28 @@ class AuthRepository {
     required RegisterDraft draft,
     required UserCoordinates coordinates,
   }) async {
-    final response = await _client.post(
-      WSConstantes.cadastroApp,
-      data: {
-        'tipo_pessoa': draft.tipoPessoa,
-        'nome': draft.nome,
-        'celular': draft.celular,
-        'email': draft.email,
+    final isFisica = draft.tipoPessoa == WSConstantes.tipoPessoaFisica;
+    final data = <String, dynamic>{
+      'tipo_pessoa': draft.tipoPessoa,
+      'nome': draft.nome,
+      'celular': draft.celular,
+      'email': draft.email,
+      if (isFisica) ...{
+        // Pessoa física: só `cpf`; campos de empresa não são enviados.
+        'cpf': _formatCpf(draft.documento),
+      } else ...{
         'documento': draft.documento,
         'cnpj': draft.cnpj,
         'razao_social': draft.razaoSocial,
         'nome_fantasia': draft.nomeFantasia,
         'ie': draft.ie,
-        'password': draft.password,
-        'latitude': coordinates.latitude,
-        'longitude': coordinates.longitude,
-        'token': WSConstantes.token,
       },
-    );
+      'password': draft.password,
+      'latitude': coordinates.latitude,
+      'longitude': coordinates.longitude,
+      'token': WSConstantes.token,
+    };
+    final response = await _client.post(WSConstantes.cadastroApp, data: data);
 
     final responseMap = responseAsMap(response);
     final message = ApiMessage.fromResponse(response);
@@ -120,6 +124,14 @@ class AuthRepository {
     );
 
     return AuthResult(message: message, user: user);
+  }
+
+  /// `123.456.789-09` (formato do contrato); devolve como veio se não tiver 11 dígitos.
+  String _formatCpf(String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 11) return value;
+    return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.'
+        '${digits.substring(6, 9)}-${digits.substring(9)}';
   }
 
   String _extractRegisteredUserId(Map<String, dynamic> map) {

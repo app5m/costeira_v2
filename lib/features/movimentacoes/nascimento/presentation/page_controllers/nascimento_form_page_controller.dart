@@ -1,12 +1,14 @@
+import 'package:costeira/core/offline/cache/form_dependencies_cache_service.dart';
+import 'package:costeira/core/utils/app_logger.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:costeira/features/animals/domain/entities/animal_lot_entity.dart';
 import 'package:costeira/features/animals/presentation/controllers/list_animal_lots_controller.dart';
 import 'package:costeira/features/animals/presentation/controllers/list_animals_controller.dart';
 import 'package:costeira/features/animals/presentation/page_controllers/page_action_result.dart';
-import 'package:costeira/core/utils/app_logger.dart';
-import 'package:costeira/core/offline/cache/form_dependencies_cache_service.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/nascimento_entity.dart';
 import 'package:costeira/features/movimentacoes/nascimento/domain/entities/nascimento_upsert_entity.dart';
+import 'package:costeira/features/movimentacoes/nascimento/domain/nascimento_lancamento_modo.dart';
 import 'package:costeira/features/movimentacoes/nascimento/presentation/controllers/add_nascimento_controller.dart';
 import 'package:costeira/features/movimentacoes/nascimento/presentation/controllers/edit_nascimento_controller.dart';
 import 'package:costeira/features/potreiros/domain/entities/potreiro_entity.dart';
@@ -31,6 +33,8 @@ class NascimentoFormPageController extends ChangeNotifier {
     pesoController.addListener(notifyListeners);
     brincoCriaController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
+    qtdMachosController.addListener(notifyListeners);
+    qtdFemeasController.addListener(notifyListeners);
     animalFilterController.addListener(notifyListeners);
   }
 
@@ -48,21 +52,25 @@ class NascimentoFormPageController extends ChangeNotifier {
   final TextEditingController pesoController = TextEditingController();
   final TextEditingController brincoCriaController = TextEditingController();
   final TextEditingController obsController = TextEditingController();
+  final TextEditingController qtdMachosController = TextEditingController();
+  final TextEditingController qtdFemeasController = TextEditingController();
   final TextEditingController animalFilterController = TextEditingController();
 
   NascimentoEntity? _editingNascimento;
+  NascimentoLancamentoModo modo = NascimentoLancamentoModo.comBrinco;
   List<AnimalEntity> _prenheNoPotreiro = const [];
   List<AnimalEntity> _maes = const [];
   int? selectedPotreiroId;
   int? selectedLotId;
   int? selectedMaeId;
   int? selectedSexoCria;
-  int? destPotreiroId;
-  int? destLotId;
   int _listRequest = 0;
   _NascimentoFormSnapshot? _initialSnapshot;
 
   bool get isEdit => _editingNascimento != null;
+  bool get isComBrinco => !isEdit && modo == NascimentoLancamentoModo.comBrinco;
+  bool get isSemBrinco => !isEdit && modo == NascimentoLancamentoModo.semBrinco;
+
   bool get isLoading =>
       _addController.isLoading ||
       _editController.isLoading ||
@@ -75,6 +83,7 @@ class NascimentoFormPageController extends ChangeNotifier {
       _animalsController.errorMessage ??
       _lotsController.errorMessage ??
       _potreirosController.errorMessage;
+
   List<AnimalLotEntity> get allLots => _lotsController.lots;
   List<PotreiroEntity> get potreiros => _potreirosController.potreiros;
   List<AnimalEntity> get maes => _maes;
@@ -90,27 +99,9 @@ class NascimentoFormPageController extends ChangeNotifier {
         .toList(growable: false);
   }
 
-  PotreiroEntity? get selectedPotreiro {
-    try {
-      return potreiros.firstWhere((item) => item.id == selectedPotreiroId);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  AnimalLotEntity? get selectedLot {
-    final source = isEdit ? allLots : eligibleLots;
-    for (final lot in source) {
-      if (lot.id == selectedLotId) {
-        return lot;
-      }
-    }
-    return null;
-  }
-
   List<AnimalLotEntity> get eligibleLots {
-    if (selectedPotreiroId == null) {
-      return const [];
+    if (!isComBrinco || selectedPotreiroId == null) {
+      return allLots;
     }
     final ids = <int>{};
     for (final animal in _prenheNoPotreiro) {
@@ -130,17 +121,24 @@ class NascimentoFormPageController extends ChangeNotifier {
     return result;
   }
 
-  List<AnimalLotEntity> get destinationLots {
-    final potreiroId = destPotreiroId ?? selectedPotreiroId;
-    if (potreiroId == null) {
-      return allLots;
+  List<AnimalLotEntity> get lotsForSelection =>
+      isComBrinco && !isEdit ? eligibleLots : allLots;
+
+  PotreiroEntity? get selectedPotreiro {
+    try {
+      return potreiros.firstWhere((item) => item.id == selectedPotreiroId);
+    } catch (_) {
+      return null;
     }
-    return allLots
-        .where(
-          (lot) =>
-              lot.appPotreirosId == null || lot.appPotreirosId == potreiroId,
-        )
-        .toList(growable: false);
+  }
+
+  AnimalLotEntity? get selectedLot {
+    for (final lot in lotsForSelection) {
+      if (lot.id == selectedLotId) {
+        return lot;
+      }
+    }
+    return null;
   }
 
   String get selectedPotreiroLabel =>
@@ -154,10 +152,10 @@ class NascimentoFormPageController extends ChangeNotifier {
           _editingNascimento?.lote?.nome ??
           'Selecionar lote';
     }
-    if (selectedPotreiroId == null) {
+    if (isComBrinco && selectedPotreiroId == null) {
       return 'Selecione o piquete primeiro';
     }
-    if (eligibleLots.isEmpty && !isLoading) {
+    if (isComBrinco && eligibleLots.isEmpty && !isLoading) {
       return 'Nenhum lote com fêmea prenhe';
     }
     return selectedLot?.nome ?? 'Selecionar lote';
@@ -184,9 +182,10 @@ class NascimentoFormPageController extends ChangeNotifier {
     return brinco;
   }
 
-  bool get showMaeSelect => !isEdit && selectedLotId != null;
+  bool get showMaeSelect => isComBrinco && selectedLotId != null;
   bool get hasMaes => maes.isNotEmpty;
-  bool get showBirthFields => isEdit || (showMaeSelect && hasMaes);
+  bool get showBirthFields =>
+      isEdit || isSemBrinco || (showMaeSelect && hasMaes);
 
   bool get hasChanges =>
       !isEdit ||
@@ -194,19 +193,20 @@ class NascimentoFormPageController extends ChangeNotifier {
       _currentSnapshot() != _initialSnapshot;
 
   bool get isFormValid {
-    if (!hasChanges) {
+    if (dataController.text.trim().isEmpty) {
       return false;
     }
     if (isEdit) {
+      return selectedPotreiroId != null && selectedLotId != null && hasChanges;
+    }
+    if (isSemBrinco) {
+      final machos = int.tryParse(qtdMachosController.text.trim()) ?? 0;
+      final femeas = int.tryParse(qtdFemeasController.text.trim()) ?? 0;
       return selectedPotreiroId != null &&
           selectedLotId != null &&
-          dataController.text.trim().isNotEmpty;
+          (machos + femeas) > 0;
     }
-    return selectedPotreiroId != null &&
-        selectedLotId != null &&
-        selectedMaeId != null &&
-        selectedSexoCria != null &&
-        dataController.text.trim().isNotEmpty;
+    return selectedMaeId != null && selectedSexoCria != null;
   }
 
   Future<void> init({NascimentoEntity? nascimento}) async {
@@ -230,6 +230,24 @@ class NascimentoFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setModo(NascimentoLancamentoModo value) {
+    if (isEdit || modo == value) {
+      return;
+    }
+    modo = value;
+    selectedPotreiroId = null;
+    selectedLotId = null;
+    selectedMaeId = null;
+    selectedSexoCria = null;
+    _maes = const [];
+    _prenheNoPotreiro = const [];
+    brincoCriaController.clear();
+    pesoController.clear();
+    qtdMachosController.clear();
+    qtdFemeasController.clear();
+    notifyListeners();
+  }
+
   Future<void> reloadLots() => _lotsController.load();
   Future<void> reloadPotreiros() => _potreirosController.load();
   Future<void> reloadAnimais() => onLotChanged(selectedLotId);
@@ -242,15 +260,21 @@ class NascimentoFormPageController extends ChangeNotifier {
     _prenheNoPotreiro = const [];
     final request = ++_listRequest;
     notifyListeners();
-    if (value == null || isEdit) {
+    if (value == null || isEdit || isSemBrinco) {
+      if (value != null && isSemBrinco) {
+        await _lotsController.load(appPotreirosId: value);
+      }
       return;
     }
     try {
-      await _animalsController.load(
-        appPotreirosId: value,
-        status: 'prenhe',
-        brincoOnly: true,
-      );
+      await Future.wait([
+        _lotsController.load(appPotreirosId: value),
+        _animalsController.load(
+          appPotreirosId: value,
+          condicaoAtual: AnimalCondicao.prenhe,
+          brincoOnly: true,
+        ),
+      ]);
     } catch (_) {
       if (request == _listRequest) {
         notifyListeners();
@@ -271,15 +295,24 @@ class NascimentoFormPageController extends ChangeNotifier {
     selectedMaeId = null;
     _maes = const [];
     final request = ++_listRequest;
+    if (value != null) {
+      final lote = allLots.where((lot) => lot.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null &&
+          potreiroDoLote > 0 &&
+          selectedPotreiroId != potreiroDoLote) {
+        selectedPotreiroId = potreiroDoLote;
+      }
+    }
     notifyListeners();
-    if (value == null || selectedPotreiroId == null || isEdit) {
+    if (value == null || selectedPotreiroId == null || isEdit || isSemBrinco) {
       return;
     }
     try {
       await _animalsController.load(
         appPotreirosId: selectedPotreiroId,
         appAnimaisLotesId: value,
-        status: 'prenhe',
+        condicaoAtual: AnimalCondicao.prenhe,
         brincoOnly: true,
       );
     } catch (_) {
@@ -298,7 +331,7 @@ class NascimentoFormPageController extends ChangeNotifier {
   }
 
   void selectMae(AnimalEntity animal) {
-    if (isEdit) {
+    if (isEdit || isSemBrinco) {
       return;
     }
     selectedMaeId = animal.id;
@@ -317,45 +350,46 @@ class NascimentoFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void onDestPotreiroChanged(int? value) {
-    destPotreiroId = value;
-    destLotId = null;
-    notifyListeners();
-  }
-
-  void onDestLotChanged(int? value) {
-    destLotId = value;
-    notifyListeners();
-  }
-
   Future<PageActionResult> submit() async {
     final validation = _validateForm();
     if (validation != null) {
       AppLogger.warning(
-        'NASCIMENTO FORM PAGE CONTROLLER: FORM INVALIDO potreiro=$selectedPotreiroId lote=$selectedLotId mae=$selectedMaeId',
+        'NASCIMENTO FORM PAGE CONTROLLER: FORM INVALIDO modo=$modo '
+        'potreiro=$selectedPotreiroId lote=$selectedLotId mae=$selectedMaeId',
       );
       return validation;
     }
 
-    final entity = isEdit
-        ? NascimentoUpsertEntity(
-            id: _editingNascimento?.id,
-            appPotreirosId: selectedPotreiroId,
-            appAnimaisLotesId: selectedLotId,
-            data: dataController.text.trim(),
-            pesoTotal: _emptyToNull(_normalizePeso(pesoController.text)),
-            obs: _emptyToNull(obsController.text),
-          )
-        : NascimentoUpsertEntity(
-            data: dataController.text.trim(),
-            sexo: selectedSexoCria,
-            idAnimalMae: selectedMaeId,
-            brincoCria: _emptyToNull(brincoCriaController.text),
-            pesoTotal: _emptyToNull(_normalizePeso(pesoController.text)),
-            obs: _emptyToNull(obsController.text),
-            appPotreirosId: destPotreiroId ?? selectedPotreiroId,
-            appAnimaisLotesId: destLotId ?? selectedLotId,
-          );
+    final NascimentoUpsertEntity entity;
+    if (isEdit) {
+      entity = NascimentoUpsertEntity(
+        id: _editingNascimento?.id,
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: selectedLotId,
+        data: dataController.text.trim(),
+        pesoTotal: _emptyToNull(_normalizePeso(pesoController.text)),
+        obs: _emptyToNull(obsController.text),
+      );
+    } else if (isSemBrinco) {
+      entity = NascimentoUpsertEntity(
+        data: dataController.text.trim(),
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: selectedLotId,
+        qtdMachos: int.tryParse(qtdMachosController.text.trim()) ?? 0,
+        qtdFemeas: int.tryParse(qtdFemeasController.text.trim()) ?? 0,
+        pesoTotal: _emptyToNull(_normalizePeso(pesoController.text)),
+        obs: _emptyToNull(obsController.text),
+      );
+    } else {
+      entity = NascimentoUpsertEntity(
+        data: dataController.text.trim(),
+        brincoMae: selectedMae?.brinco?.trim(),
+        brincoCria: _emptyToNull(brincoCriaController.text),
+        sexo: selectedSexoCria,
+        pesoTotal: _emptyToNull(_normalizePeso(pesoController.text)),
+        obs: _emptyToNull(obsController.text),
+      );
+    }
 
     try {
       final result = isEdit
@@ -386,34 +420,60 @@ class NascimentoFormPageController extends ChangeNotifier {
   }
 
   PageActionResult? _validateForm() {
-    if (selectedPotreiroId == null) {
+    if (dataController.text.trim().isEmpty) {
       return const PageActionResult(
         isSuccess: false,
-        message: 'Selecione o piquete.',
+        message: 'Informe a data do nascimento.',
       );
     }
-    if (selectedLotId == null) {
-      return const PageActionResult(
-        isSuccess: false,
-        message: 'Selecione o lote.',
-      );
+    if (isEdit) {
+      if (selectedPotreiroId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o piquete.',
+        );
+      }
+      if (selectedLotId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o lote.',
+        );
+      }
+      return null;
     }
-    if (!isEdit && selectedMaeId == null) {
+    if (isSemBrinco) {
+      if (selectedPotreiroId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o piquete.',
+        );
+      }
+      if (selectedLotId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o lote.',
+        );
+      }
+      final machos = int.tryParse(qtdMachosController.text.trim()) ?? 0;
+      final femeas = int.tryParse(qtdFemeasController.text.trim()) ?? 0;
+      if (machos + femeas <= 0) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Informe a quantidade de machos e/ou fêmeas.',
+        );
+      }
+      return null;
+    }
+    if (selectedMaeId == null) {
       return const PageActionResult(
         isSuccess: false,
         message: 'Selecione o brinco da mãe.',
       );
     }
-    if (!isEdit && selectedSexoCria == null) {
+    if (selectedSexoCria == null) {
       return const PageActionResult(
         isSuccess: false,
         message: 'Selecione o sexo da cria.',
-      );
-    }
-    if (dataController.text.trim().isEmpty) {
-      return const PageActionResult(
-        isSuccess: false,
-        message: 'Informe a data do nascimento.',
       );
     }
     return null;
@@ -433,8 +493,7 @@ class NascimentoFormPageController extends ChangeNotifier {
   }
 
   bool _isPrenheMae(AnimalEntity animal) {
-    final status = animal.status?.trim().toLowerCase();
-    if (status != 'prenhe') {
+    if (animal.condicaoAtual != AnimalCondicao.prenhe) {
       return false;
     }
     if (animal.sexo != 0 && animal.sexo != sexoFemea) {
@@ -479,6 +538,8 @@ class NascimentoFormPageController extends ChangeNotifier {
     pesoController.dispose();
     brincoCriaController.dispose();
     obsController.dispose();
+    qtdMachosController.dispose();
+    qtdFemeasController.dispose();
     animalFilterController.dispose();
     super.dispose();
   }

@@ -1,0 +1,4 @@
+enum NascimentoLancamentoModo {
+  comBrinco,
+  semBrinco,
+}

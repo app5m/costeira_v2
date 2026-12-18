@@ -13,6 +13,7 @@ import 'package:costeira/features/animals/presentation/controllers/list_animal_l
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/insumos/domain/entities/insumos.dart';
 import 'package:costeira/features/insumos/domain/usecases/get_insumos_usecase.dart';
+import 'package:costeira/features/manejos_animais/infra/data/referencia_pesagem_api.dart';
 import 'package:costeira/features/manejos_animais/presentation/controllers/adicionar_manejo_animal_controller.dart';
 import 'package:costeira/features/potreiros/domain/entities/potreiro_entity.dart';
 import 'package:costeira/features/potreiros/presentation/controllers/list_potreiros_controller.dart';
@@ -42,12 +43,14 @@ class PesagemLinha {
   const PesagemLinha({
     required this.animal,
     required this.pesoAtual,
+    this.referencia,
     this.ganho,
     this.gmd,
   });
 
   final AnimalEntity animal;
   final double pesoAtual;
+  final ReferenciaPesagem? referencia;
   final double? ganho;
   final double? gmd;
 }
@@ -64,6 +67,7 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
   ) {
     dose.addListener(notifyListeners);
     novoBrinco.addListener(notifyListeners);
+    data.addListener(_onDataChanged);
   }
 
   final GetAnimalsUsecase _getAnimals;
@@ -73,6 +77,10 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
   final GetListController _getList;
   final AdicionarManejoAnimalController _adicionar;
   final ResolveCurrentFarmId _resolveFarm;
+  final ReferenciaPesagemApi _referenciaPesagemApi = ReferenciaPesagemApi();
+  final Map<int, ReferenciaPesagem?> referenciasPesagem = {};
+  int? _farmIdCache;
+  String? _ultimaDataReferencia;
 
   final data = TextEditingController();
   final obs = TextEditingController();
@@ -164,11 +172,21 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     return tipoId == 6 || (nome ?? '').toLowerCase().contains('brinco');
   }
 
+  /// Pesagem / troca de brinco precisam animal identificado.
+  bool get _exigeBrinco {
+    return painel == ManejoPainel.pesagem ||
+        (painel == ManejoPainel.identificacao &&
+            identificacaoModo == ManejoIdentificacaoModo.troca);
+  }
+
   List<AnimalEntity> get animaisDaAcao {
     if (cadastrandoBrinco) {
       return grupo.where((animal) => !_temBrinco(animal)).toList(growable: false);
     }
-    return grupo.where(_temBrinco).toList(growable: false);
+    if (_exigeBrinco) {
+      return grupo.where(_temBrinco).toList(growable: false);
+    }
+    return grupo;
   }
 
   List<AnimalEntity> get escopoAnimais {
@@ -272,16 +290,33 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     refreshAnimais();
   }
 
-  void setPiquete(int? id) {
+  Future<void> setPiquete(int? id) async {
     piqueteId = id;
+    if (id == null) {
+      await _lots.load();
+    } else {
+      await _lots.load(appPotreirosId: id);
+      final aindaValido = lotes.any((lote) => lote.id == loteId);
+      if (!aindaValido) {
+        loteId = null;
+      }
+    }
     notifyListeners();
-    refreshAnimais();
+    await refreshAnimais();
   }
 
-  void setLote(int? id) {
+  Future<void> setLote(int? id) async {
     loteId = id;
+    if (id != null) {
+      final lote = lotes.where((item) => item.id == id).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null && potreiroDoLote > 0) {
+        piqueteId = potreiroDoLote;
+        await _lots.load(appPotreirosId: potreiroDoLote);
+      }
+    }
     notifyListeners();
-    refreshAnimais();
+    await refreshAnimais();
   }
 
   void toggleStatus(String status) {
@@ -303,6 +338,7 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
   void trocarGrupo() {
     sessionOn = false;
     painel = ManejoPainel.nenhum;
+    referenciasPesagem.clear();
     notifyListeners();
   }
 
@@ -333,6 +369,9 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     _syncPesos();
     _syncBrincos();
     notifyListeners();
+    if (value == ManejoPainel.pesagem) {
+      refreshReferenciasPesagem();
+    }
   }
 
   void setTipo(int? id) {
@@ -352,6 +391,59 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     _syncPesos();
     _syncBrincos();
     notifyListeners();
+    if (painel == ManejoPainel.pesagem) {
+      refreshReferenciasPesagem();
+    }
+  }
+
+  void _onDataChanged() {
+    if (painel == ManejoPainel.pesagem) {
+      refreshReferenciasPesagem();
+    }
+  }
+
+  Future<void> refreshReferenciasPesagem() async {
+    final dataTexto = data.text.trim();
+    if (dataTexto.isEmpty || escopoAnimais.isEmpty) {
+      referenciasPesagem.clear();
+      _ultimaDataReferencia = dataTexto;
+      notifyListeners();
+      return;
+    }
+    try {
+      final user = await SessionStorage.getUserSession();
+      if (user == null) {
+        return;
+      }
+      final farmId = _farmIdCache ?? await _resolveFarm(userId: user.id);
+      if (farmId == null) {
+        return;
+      }
+      _farmIdCache = farmId;
+      _ultimaDataReferencia = dataTexto;
+      final ids = escopoAnimais.map((a) => a.id).toList(growable: false);
+      final futures = ids.map((id) async {
+        try {
+          final ref = await _referenciaPesagemApi.fetch(
+            appUsersId: user.id,
+            appFazendasId: farmId,
+            appAnimaisId: id,
+            data: dataTexto,
+          );
+          return MapEntry(id, ref);
+        } catch (_) {
+          return MapEntry<int, ReferenciaPesagem?>(id, null);
+        }
+      });
+      final results = await Future.wait(futures);
+      if (_ultimaDataReferencia != dataTexto) {
+        return;
+      }
+      referenciasPesagem
+        ..clear()
+        ..addEntries(results);
+      notifyListeners();
+    } catch (_) {}
   }
 
   void toggleAnimal(int id) {
@@ -361,6 +453,9 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     _syncPesos();
     _syncBrincos();
     notifyListeners();
+    if (painel == ManejoPainel.pesagem) {
+      refreshReferenciasPesagem();
+    }
   }
 
   void selectAllParcial() {
@@ -399,9 +494,23 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     return insumos.where((item) => item.id == insumoId).firstOrNull;
   }
 
-  double get dosePorAnimal => _numero(dose.text);
+  bool get doseEhTotalLote => painel == ManejoPainel.nutricao;
 
-  double get doseTotal => dosePorAnimal * escopoAnimais.length;
+  double get doseInformada => _numero(dose.text);
+
+  double get dosePorAnimal {
+    if (!doseEhTotalLote) {
+      return doseInformada;
+    }
+    final n = escopoAnimais.length;
+    if (n <= 0) {
+      return 0;
+    }
+    return doseInformada / n;
+  }
+
+  double get doseTotal =>
+      doseEhTotalLote ? doseInformada : doseInformada * escopoAnimais.length;
 
   bool get podeRegistrar {
     return switch (painel) {
@@ -484,19 +593,23 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
   List<PesagemLinha> get linhasPesagem {
     return escopoAnimais.map((animal) {
       final atual = _numero(pesos[animal.id]?.text ?? '');
-      final ultimo = animal.ultimoPeso;
+      final ref = referenciasPesagem[animal.id];
       double? ganho;
       double? gmd;
       if (pesos[animal.id]?.text.trim().isNotEmpty == true &&
-          ultimo != null &&
-          ultimo.temPesagem) {
-        ganho = atual - ultimo.peso!;
-        final dias = ultimo.qtdDias ?? 0;
-        if (dias > 0) {
-          gmd = ganho / dias;
-        }
+          ref != null &&
+          ref.disponivel &&
+          ref.pesoAnterior != null) {
+        ganho = atual - ref.pesoAnterior!;
+        gmd = ganho / ref.qtdDias;
       }
-      return PesagemLinha(animal: animal, pesoAtual: atual, ganho: ganho, gmd: gmd);
+      return PesagemLinha(
+        animal: animal,
+        pesoAtual: atual,
+        referencia: ref,
+        ganho: ganho,
+        gmd: gmd,
+      );
     }).toList(growable: false);
   }
 
@@ -621,13 +734,9 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
         if (score != null) 'score': score,
         if (obs.text.trim().isNotEmpty) 'obs': obs.text.trim(),
         'animais': preenchidas.map((linha) {
-          final ultimo = linha.animal.ultimoPeso;
           return {
             'id': linha.animal.id,
             'peso_atual': linha.pesoAtual.toStringAsFixed(2),
-            if (linha.ganho != null) 'ganho': _ganho(linha.ganho!),
-            if (linha.gmd != null) 'gmd': '${_gmd(linha.gmd!)} kg/d',
-            if (ultimo?.qtdDias != null) 'qtd_dias': ultimo!.qtdDias,
           };
         }).toList(growable: false),
       },
@@ -641,10 +750,15 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
           'Nenhum produto cadastrado na categoria de estoque "${nomeCategoriaEstoque(estoqueCategoria)}".';
       return null;
     }
-    if (escopoAnimais.isEmpty || insumoId == null || dosePorAnimal <= 0) {
-      formError = categoria == 2 || categoria == 3
-          ? 'Informe a quantidade por animal.'
-          : 'Informe a dose por animal.';
+    final totalLote = categoria == 3;
+    if (escopoAnimais.isEmpty ||
+        insumoId == null ||
+        (totalLote ? doseInformada : dosePorAnimal) <= 0) {
+      formError = totalLote
+          ? 'Informe a quantidade total do lote.'
+          : (categoria == 2
+              ? 'Informe a quantidade por animal.'
+              : 'Informe a dose por animal.');
       return null;
     }
     if (saldoInsuficiente) {
@@ -652,14 +766,17 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
       return null;
     }
     final produto = insumoSelecionado!;
+    final dosagem = totalLote ? doseInformada.round() : dosePorAnimal;
     return ManejoSessaoAcao(
       titulo: titulo,
-      detalhe: '${produto.nome} · ${_num(doseTotal)} ${produto.unidade?.nome ?? ''}',
+      detalhe: totalLote
+          ? '${produto.nome} · ${_num(doseInformada)} ${produto.unidade?.nome ?? ''} (total)'
+          : '${produto.nome} · ${_num(doseTotal)} ${produto.unidade?.nome ?? ''}',
       fields: {
         'id_categoria': categoria,
         'id_estoque': produto.id,
-        'tipo_dosagem': 2,
-        'dosagem': doseTotal,
+        'tipo_dosagem': totalLote ? 2 : 1,
+        'dosagem': dosagem,
         'data': data.text,
         if (obs.text.trim().isNotEmpty) 'obs': obs.text.trim(),
         'animais': _ids(escopoAnimais),
@@ -890,23 +1007,13 @@ class ManejoAnimalSessaoController extends ChangeNotifier {
     return double.tryParse(normal) ?? double.tryParse(raw.trim()) ?? 0;
   }
 
-  String _ganho(double value) {
-    final text = value == value.roundToDouble()
-        ? value.abs().toStringAsFixed(0)
-        : value.abs().toStringAsFixed(1);
-    return value >= 0 ? '+${text}kg' : '-${text}kg';
-  }
-
-  String _gmd(double value) {
-    return value.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-  }
-
   String _num(double value) {
     return value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
   }
 
   @override
   void dispose() {
+    data.removeListener(_onDataChanged);
     data.dispose();
     obs.dispose();
     dose.removeListener(notifyListeners);

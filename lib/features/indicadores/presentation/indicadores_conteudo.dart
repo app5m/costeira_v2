@@ -190,13 +190,7 @@ List<Widget> conteudoIndicador(IndicadorId id, IndicadoresLista lista) {
         legenda: 'Prenhas ÷ acasaladas',
       );
     case IndicadorId.taxaNatalidade:
-      return _reproTaxa(
-        lista,
-        bloco: lista.taxaNatalidade,
-        titulo: 'Taxa de natalidade',
-        unidade: '%',
-        legenda: 'Crias vivas ÷ acasaladas',
-      );
+      return _natalidade(lista);
     case IndicadorId.taxaDesmame:
       return _reproTaxa(
         lista,
@@ -1003,6 +997,49 @@ List<Widget> _reproTaxa(
       const SizedBox(height: 12),
       ListaCardsIndicador(titulo: 'Detalhamento', itens: listaDetalhe),
     ],
+  ];
+}
+
+/// Chave em `detalhamento` (mapa), `indicadores` ou raiz do bloco.
+IndicadorValor _valorNatalidade(IndicadorBloco bloco, String chave) {
+  final candidatos = [
+    bloco.detalheCampos[chave],
+    bloco.indicadores[chave],
+    bloco.raw[chave],
+  ];
+  for (final candidato in candidatos) {
+    final valor = IndicadorValor.de(candidato);
+    if (valor.temValor) return valor;
+  }
+  return IndicadorValor.vazio;
+}
+
+/// Natalidade: só matrizes expostas, nascimentos e a taxa (null → "—").
+List<Widget> _natalidade(IndicadoresLista lista) {
+  final bloco = lista.taxaNatalidade;
+  return [
+    ..._avisosReproducao(lista.reproducaoMeta),
+    GradeCartoes(
+      cartoes: [
+        CartaoIndicador(
+          medicao: _valorNatalidade(bloco, 'matrizes_expostas'),
+          inteiro: true,
+          titulo: 'Matrizes expostas',
+        ),
+        CartaoIndicador(
+          medicao: _valorNatalidade(bloco, 'nascimentos'),
+          inteiro: true,
+          titulo: 'Nascimentos',
+        ),
+        CartaoIndicador(
+          medicao: bloco.valorPrincipal,
+          unidadePadrao: '%',
+          titulo: 'Taxa de natalidade',
+          ajuda:
+              'Nascimentos ÷ matrizes expostas × 100. Gêmeos contam individualmente.',
+        ),
+      ],
+    ),
   ];
 }
 

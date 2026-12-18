@@ -51,7 +51,7 @@ class EditAnimalController extends ChangeNotifier {
       brinco: animal.brinco,
       peso: animal.peso?.toString(),
       obs: animal.obs,
-      status: animal.status,
+      condicaoAtual: animal.condicaoAtual,
     );
   }
 

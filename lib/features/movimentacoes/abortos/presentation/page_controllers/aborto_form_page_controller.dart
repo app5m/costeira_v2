@@ -1,11 +1,12 @@
+import 'package:costeira/core/offline/cache/form_dependencies_cache_service.dart';
+import 'package:costeira/core/utils/app_logger.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:costeira/features/animals/domain/entities/animal_lot_entity.dart';
 import 'package:costeira/features/animals/presentation/controllers/list_animal_lots_controller.dart';
 import 'package:costeira/features/animals/presentation/controllers/list_animals_controller.dart';
 import 'package:costeira/features/animals/presentation/page_controllers/page_action_result.dart';
-import 'package:costeira/core/offline/cache/form_dependencies_cache_service.dart';
-import 'package:costeira/core/utils/app_logger.dart';
-import 'package:costeira/features/movimentacoes/abortos/domain/entities/aborto_upsert_animal_entity.dart';
+import 'package:costeira/features/movimentacoes/abortos/domain/aborto_lancamento_modo.dart';
 import 'package:costeira/features/movimentacoes/abortos/domain/entities/aborto_upsert_entity.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/controllers/add_aborto_controller.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/controllers/edit_aborto_controller.dart';
@@ -13,22 +14,6 @@ import 'package:costeira/features/movimentacoes/domain/entities/aborto_entity.da
 import 'package:costeira/features/potreiros/domain/entities/potreiro_entity.dart';
 import 'package:costeira/features/potreiros/presentation/controllers/list_potreiros_controller.dart';
 import 'package:flutter/material.dart';
-
-class AbortoSelectedAnimal {
-  const AbortoSelectedAnimal({required this.animal, this.causa});
-
-  final AnimalEntity animal;
-  final String? causa;
-
-  AbortoSelectedAnimal copyWith({Object? causa = _keepValue}) {
-    return AbortoSelectedAnimal(
-      animal: animal,
-      causa: causa == _keepValue ? this.causa : causa as String?,
-    );
-  }
-}
-
-const _keepValue = Object();
 
 class AbortoFormPageController extends ChangeNotifier {
   AbortoFormPageController(
@@ -46,8 +31,10 @@ class AbortoFormPageController extends ChangeNotifier {
     _potreirosController.addListener(notifyListeners);
     dataController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
-    animalFilterController.addListener(notifyListeners);
+    quantidadeAbortosController.addListener(notifyListeners);
   }
+
+  static const int sexoFemea = 2;
 
   final AddAbortoController _addController;
   final EditAbortoController _editController;
@@ -58,15 +45,25 @@ class AbortoFormPageController extends ChangeNotifier {
 
   final TextEditingController dataController = TextEditingController();
   final TextEditingController obsController = TextEditingController();
-  final TextEditingController animalFilterController = TextEditingController();
+  final TextEditingController quantidadeAbortosController =
+      TextEditingController();
 
   AbortoEntity? _editingAborto;
+  AbortoLancamentoModo modo = AbortoLancamentoModo.comBrinco;
+  List<AnimalEntity> _prenheNoPotreiro = const [];
+  List<AnimalEntity> _maes = const [];
   int? selectedPotreiroId;
   int? selectedLotId;
-  List<AbortoSelectedAnimal> _selectedAnimais = const [];
+  int? selectedMaeId;
+  int _listRequest = 0;
   _AbortoFormSnapshot? _initialSnapshot;
 
   bool get isEdit => _editingAborto != null;
+  bool get isComBrinco =>
+      !isEdit && modo == AbortoLancamentoModo.comBrinco;
+  bool get isSemBrinco =>
+      !isEdit && modo == AbortoLancamentoModo.semBrinco;
+
   bool get isLoading =>
       _addController.isLoading ||
       _editController.isLoading ||
@@ -79,10 +76,35 @@ class AbortoFormPageController extends ChangeNotifier {
       _animalsController.errorMessage ??
       _lotsController.errorMessage ??
       _potreirosController.errorMessage;
-  List<AnimalEntity> get animais => _animalsController.animals;
-  List<AnimalLotEntity> get lots => _lotsController.lots;
+
+  List<AnimalLotEntity> get allLots => _lotsController.lots;
   List<PotreiroEntity> get potreiros => _potreirosController.potreiros;
-  List<AbortoSelectedAnimal> get selectedAnimais => _selectedAnimais;
+  List<AnimalEntity> get maes => _maes;
+
+  List<AnimalLotEntity> get eligibleLots {
+    if (!isComBrinco || selectedPotreiroId == null) {
+      return allLots;
+    }
+    final ids = <int>{};
+    for (final animal in _prenheNoPotreiro) {
+      final id = animal.appAnimaisLotesId ?? animal.lote?.id;
+      if (id != null) {
+        ids.add(id);
+      }
+    }
+    final known = {for (final lot in allLots) lot.id: lot};
+    final result = <AnimalLotEntity>[];
+    for (final id in ids) {
+      result.add(
+        known[id] ?? AnimalLotEntity(id: id, appUsersId: 0, nome: _lotName(id)),
+      );
+    }
+    result.sort((a, b) => a.nome.compareTo(b.nome));
+    return result;
+  }
+
+  List<AnimalLotEntity> get lotsForSelection =>
+      isComBrinco && !isEdit ? eligibleLots : allLots;
 
   PotreiroEntity? get selectedPotreiro {
     try {
@@ -93,44 +115,85 @@ class AbortoFormPageController extends ChangeNotifier {
   }
 
   AnimalLotEntity? get selectedLot {
-    try {
-      return lots.firstWhere((item) => item.id == selectedLotId);
-    } catch (_) {
-      return null;
+    for (final lot in lotsForSelection) {
+      if (lot.id == selectedLotId) {
+        return lot;
+      }
     }
+    if (isEdit) {
+      try {
+        return allLots.firstWhere((item) => item.id == selectedLotId);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
   }
 
   String get selectedPotreiroLabel =>
       selectedPotreiro?.nome ??
       _editingAborto?.potreiro?.nome ??
       'Selecionar potreiro';
-  String get selectedLotLabel =>
-      selectedLot?.nome ?? _editingAborto?.lote?.nome ?? 'Selecionar lote';
 
-  List<AnimalEntity> get filteredAnimais {
-    final filter = animalFilterController.text.trim().toLowerCase();
-    final animaisDoLote = _animalsForSelectedLot();
-    if (filter.isEmpty) {
-      return animaisDoLote;
+  String get selectedLotLabel {
+    if (isEdit) {
+      return selectedLot?.nome ??
+          _editingAborto?.lote?.nome ??
+          'Selecionar lote';
     }
-    return animaisDoLote
-        .where((animal) {
-          final brinco = animal.brinco?.toLowerCase() ?? '';
-          final peso = animal.peso?.toString() ?? '';
-          final lote = animal.lote?.nome.toLowerCase() ?? '';
-          return brinco.contains(filter) ||
-              peso.contains(filter) ||
-              lote.contains(filter);
-        })
-        .toList(growable: false);
+    if (isComBrinco) {
+      if (selectedPotreiroId == null) {
+        return 'Selecione o potreiro primeiro';
+      }
+      if (eligibleLots.isEmpty && !isLoading) {
+        return 'Nenhum lote com fêmea prenhe';
+      }
+    }
+    return selectedLot?.nome ?? 'Selecionar lote';
   }
 
-  bool get isFormValid =>
-      selectedPotreiroId != null &&
-      selectedLotId != null &&
-      dataController.text.trim().isNotEmpty &&
-      (isEdit || _selectedAnimais.isNotEmpty) &&
-      hasChanges;
+  AnimalEntity? get selectedMae {
+    final id = selectedMaeId;
+    if (id == null) {
+      return null;
+    }
+    for (final animal in maes) {
+      if (animal.id == id) {
+        return animal;
+      }
+    }
+    return null;
+  }
+
+  String get selectedMaeLabel {
+    final brinco = selectedMae?.brinco?.trim();
+    if (brinco == null || brinco.isEmpty) {
+      return 'Selecionar brinco da mãe';
+    }
+    return brinco;
+  }
+
+  bool get showMaeSelect => isComBrinco && !isEdit && selectedLotId != null;
+  bool get hasMaes => maes.isNotEmpty;
+
+  bool get isFormValid {
+    if (dataController.text.trim().isEmpty) {
+      return false;
+    }
+    if (isEdit) {
+      return selectedPotreiroId != null &&
+          selectedLotId != null &&
+          hasChanges;
+    }
+    if (isSemBrinco) {
+      final qtd = int.tryParse(quantidadeAbortosController.text.trim()) ?? 0;
+      return selectedPotreiroId != null &&
+          selectedLotId != null &&
+          qtd > 0;
+    }
+    return selectedMaeId != null;
+  }
+
   bool get hasChanges =>
       !isEdit ||
       _initialSnapshot == null ||
@@ -145,6 +208,7 @@ class AbortoFormPageController extends ChangeNotifier {
       selectedLotId = aborto.appAnimaisLotesId ?? aborto.lote?.id;
       _initialSnapshot = _currentSnapshot();
     } else {
+      dataController.text = _formatDate(DateTime.now());
       _initialSnapshot = null;
     }
 
@@ -153,82 +217,97 @@ class AbortoFormPageController extends ChangeNotifier {
       await Future.wait([
         _lotsController.load(),
         _potreirosController.load(),
-        _animalsController.load(),
       ]);
     } catch (_) {}
     notifyListeners();
   }
 
+  void setModo(AbortoLancamentoModo value) {
+    if (isEdit || modo == value) {
+      return;
+    }
+    modo = value;
+    selectedPotreiroId = null;
+    selectedLotId = null;
+    selectedMaeId = null;
+    _maes = const [];
+    _prenheNoPotreiro = const [];
+    quantidadeAbortosController.clear();
+    notifyListeners();
+  }
+
   Future<void> reloadLots() => _lotsController.load();
   Future<void> reloadPotreiros() => _potreirosController.load();
-  Future<void> reloadAnimais() => _animalsController.reload();
 
-  void onPotreiroChanged(int? value) {
+  Future<void> onPotreiroChanged(int? value) async {
     selectedPotreiroId = value;
+    selectedLotId = null;
+    selectedMaeId = null;
+    _maes = const [];
+    final request = ++_listRequest;
+    notifyListeners();
+
+    if (value == null || isEdit || isSemBrinco) {
+      return;
+    }
+
+    try {
+      await _animalsController.load(
+        appPotreirosId: value,
+        condicaoAtual: AnimalCondicao.prenhe,
+        brincoOnly: true,
+      );
+    } catch (_) {
+      if (request == _listRequest) {
+        notifyListeners();
+      }
+      return;
+    }
+    if (request != _listRequest) {
+      return;
+    }
+    _prenheNoPotreiro = _animalsController.animals
+        .where(_isPrenheMae)
+        .toList(growable: false);
     notifyListeners();
   }
 
   Future<void> onLotChanged(int? value) async {
     selectedLotId = value;
-    final matchingSelected = _selectedAnimais
-        .where((item) => _animalLotId(item.animal) == value)
-        .toList(growable: false);
-    if (matchingSelected.isNotEmpty || _selectedAnimais.isEmpty) {
-      _selectedAnimais = matchingSelected;
-    }
+    selectedMaeId = null;
+    _maes = const [];
+    final request = ++_listRequest;
     notifyListeners();
-    if (_animalsController.currentFilter == null) {
-      try {
-        await _animalsController.load();
-      } catch (_) {}
-    }
-    notifyListeners();
-  }
 
-  bool isAnimalSelected(int animalId) {
-    return _selectedAnimais.any((item) => item.animal.id == animalId);
-  }
-
-  void toggleAnimal(AnimalEntity animal) {
-    if (isEdit) {
+    if (value == null || selectedPotreiroId == null || isEdit || isSemBrinco) {
       return;
     }
-    if (isAnimalSelected(animal.id)) {
-      _selectedAnimais = _selectedAnimais
-          .where((item) => item.animal.id != animal.id)
-          .toList(growable: false);
-    } else {
-      _selectedAnimais = [
-        ..._selectedAnimais,
-        AbortoSelectedAnimal(animal: animal),
-      ];
-    }
-    notifyListeners();
-  }
 
-  void setAnimalCausa(int animalId, String? causa) {
-    final trimmed = causa?.trim();
-    _selectedAnimais = _selectedAnimais
-        .map((item) {
-          if (item.animal.id != animalId) {
-            return item;
-          }
-          return item.copyWith(
-            causa: trimmed == null || trimmed.isEmpty ? null : trimmed,
-          );
-        })
+    try {
+      await _animalsController.load(
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: value,
+        condicaoAtual: AnimalCondicao.prenhe,
+        brincoOnly: true,
+      );
+    } catch (_) {
+      if (request == _listRequest) {
+        notifyListeners();
+      }
+      return;
+    }
+    if (request != _listRequest) {
+      return;
+    }
+    _maes = _animalsController.animals
+        .where(_isPrenheMae)
         .toList(growable: false);
     notifyListeners();
   }
 
-  String? animalCausa(int animalId) {
-    try {
-      return _selectedAnimais
-          .firstWhere((item) => item.animal.id == animalId)
-          .causa;
-    } catch (_) {
-      return null;
-    }
+  void onMaeChanged(int? value) {
+    selectedMaeId = value;
+    notifyListeners();
   }
 
   Future<PageActionResult> submit() async {
@@ -240,23 +319,32 @@ class AbortoFormPageController extends ChangeNotifier {
       return validation;
     }
 
-    final entity = AbortoUpsertEntity(
-      id: _editingAborto?.id,
-      appPotreirosId: selectedPotreiroId!,
-      appAnimaisLotesId: selectedLotId!,
-      data: dataController.text.trim(),
-      obs: _emptyToNull(obsController.text),
-      animais: isEdit
-          ? const []
-          : _selectedAnimais
-                .map(
-                  (item) => AbortoUpsertAnimalEntity(
-                    id: item.animal.id,
-                    causa: item.causa,
-                  ),
-                )
-                .toList(growable: false),
-    );
+    final AbortoUpsertEntity entity;
+    if (isEdit) {
+      entity = AbortoUpsertEntity(
+        id: _editingAborto?.id,
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: selectedLotId,
+        data: dataController.text.trim(),
+        obs: _emptyToNull(obsController.text),
+      );
+    } else if (isSemBrinco) {
+      entity = AbortoUpsertEntity(
+        data: dataController.text.trim(),
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: selectedLotId,
+        quantidadeAbortos:
+            int.tryParse(quantidadeAbortosController.text.trim()),
+        obs: _emptyToNull(obsController.text),
+      );
+    } else {
+      final brinco = selectedMae?.brinco?.trim() ?? '';
+      entity = AbortoUpsertEntity(
+        data: dataController.text.trim(),
+        brincoMae: brinco,
+        obs: _emptyToNull(obsController.text),
+      );
+    }
 
     try {
       final result = isEdit
@@ -287,42 +375,66 @@ class AbortoFormPageController extends ChangeNotifier {
   }
 
   PageActionResult? _validateForm() {
-    if (selectedPotreiroId == null) {
-      return const PageActionResult(
-        isSuccess: false,
-        message: 'Selecione o potreiro.',
-      );
-    }
-    if (selectedLotId == null) {
-      return const PageActionResult(
-        isSuccess: false,
-        message: 'Selecione o lote.',
-      );
-    }
     if (dataController.text.trim().isEmpty) {
       return const PageActionResult(
         isSuccess: false,
         message: 'Informe a data do aborto.',
       );
     }
-    if (!isEdit && _selectedAnimais.isEmpty) {
+    if (isEdit) {
+      if (selectedPotreiroId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o potreiro.',
+        );
+      }
+      if (selectedLotId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o lote.',
+        );
+      }
+      return null;
+    }
+    if (isSemBrinco) {
+      if (selectedPotreiroId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o potreiro.',
+        );
+      }
+      if (selectedLotId == null) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Selecione o lote.',
+        );
+      }
+      final qtd = int.tryParse(quantidadeAbortosController.text.trim()) ?? 0;
+      if (qtd <= 0) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Informe a quantidade de abortos.',
+        );
+      }
+      return null;
+    }
+    if (selectedMaeId == null) {
       return const PageActionResult(
         isSuccess: false,
-        message: 'Selecione pelo menos um animal.',
+        message: 'Selecione o brinco da mãe.',
       );
     }
     return null;
   }
 
   String get formValidationDebug =>
+      'modo=$modo '
       'potreiro=$selectedPotreiroId '
       'lote=$selectedLotId '
+      'mae=$selectedMaeId '
+      'qtd="${quantidadeAbortosController.text.trim()}" '
       'data="${dataController.text.trim()}" '
-      'animaisSelecionados=${_selectedAnimais.length} '
-      'animaisCarregados=${animais.length} '
-      'animaisFiltrados=${filteredAnimais.length} '
       'isEdit=$isEdit '
-      'hasChanges=$hasChanges '
       'isFormValid=$isFormValid';
 
   _AbortoFormSnapshot _currentSnapshot() {
@@ -339,28 +451,33 @@ class AbortoFormPageController extends ChangeNotifier {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  int? _animalLotId(AnimalEntity animal) {
-    return animal.appAnimaisLotesId ?? animal.lote?.id;
+  String _lotName(int id) {
+    for (final animal in _prenheNoPotreiro) {
+      if (animal.appAnimaisLotesId != id && animal.lote?.id != id) {
+        continue;
+      }
+      final nome = animal.lote?.nome.trim();
+      if (nome != null && nome.isNotEmpty) {
+        return nome;
+      }
+    }
+    return 'Lote $id';
   }
 
-  List<AnimalEntity> _animalsForSelectedLot() {
-    final lotId = selectedLotId;
-    if (lotId == null) {
-      return animais;
+  bool _isPrenheMae(AnimalEntity animal) {
+    if (animal.condicaoAtual != AnimalCondicao.prenhe) {
+      return false;
     }
-
-    final filtered = animais
-        .where((animal) => _animalLotId(animal) == lotId)
-        .toList(growable: false);
-
-    if (filtered.isNotEmpty || animais.isEmpty) {
-      return filtered;
+    if (animal.sexo != 0 && animal.sexo != sexoFemea) {
+      return false;
     }
+    return (animal.brinco ?? '').trim().isNotEmpty;
+  }
 
-    AppLogger.warning(
-      'ABORTO FORM PAGE CONTROLLER: nenhum animal encontrado para lote=$lotId, exibindo todos os animais carregados=${animais.length}',
-    );
-    return animais;
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
   }
 
   @override
@@ -372,7 +489,7 @@ class AbortoFormPageController extends ChangeNotifier {
     _potreirosController.removeListener(notifyListeners);
     dataController.dispose();
     obsController.dispose();
-    animalFilterController.dispose();
+    quantidadeAbortosController.dispose();
     super.dispose();
   }
 }

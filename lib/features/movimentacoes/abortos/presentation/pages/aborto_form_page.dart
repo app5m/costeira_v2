@@ -1,15 +1,17 @@
+import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/adaptive_selection_modal.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/features/animals/presentation/widgets/animal_lot_selector.dart';
 import 'package:costeira/features/animals/presentation/web/animal_lot_add_web_dialog.dart';
+import 'package:costeira/features/movimentacoes/abortos/domain/aborto_lancamento_modo.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/page_controllers/aborto_form_page_controller.dart';
-import 'package:costeira/features/movimentacoes/abortos/presentation/pages/aborto_animais_page.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/aborto_entity.dart';
 import 'package:costeira/features/potreiros/presentation/widgets/potreiro_selector.dart';
 import 'package:costeira/features/potreiros/presentation/web/potreiro_add_web_dialog.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 class AbortoFormPage extends StatefulWidget {
@@ -91,7 +93,7 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
       }
       return;
     }
-    _pageController.onPotreiroChanged(result.selectedPotreiroId);
+    await _pageController.onPotreiroChanged(result.selectedPotreiroId);
   }
 
   Future<void> _openLotSelection() async {
@@ -99,7 +101,7 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
       context: context,
       title: 'Selecionar lote',
       builder: (embeddedInDialog) => AnimalLotSelectionSheet(
-        lots: _pageController.lots,
+        lots: _pageController.lotsForSelection,
         initialSelectedLotId: _pageController.selectedLotId,
         isLoading: _pageController.isLoading,
         errorMessage: _pageController.errorMessage,
@@ -122,15 +124,6 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
       return;
     }
     await _pageController.onLotChanged(result.selectedLotId);
-  }
-
-  Future<void> _openAnimals() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AbortoAnimaisPage(pageController: _pageController),
-      ),
-    );
   }
 
   @override
@@ -161,22 +154,81 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PotreiroSelectorField(
-                  label: 'Potreiro',
-                  value: _pageController.selectedPotreiroLabel,
-                  onTap: _openPotreiroSelection,
-                  isLoading: _pageController.isLoading,
-                  errorMessage: _pageController.errorMessage,
-                ),
-                AnimalLotSelectorField(
-                  label: 'Lote',
-                  value: _pageController.selectedLotLabel,
-                  onTap: _openLotSelection,
-                  isLoading: _pageController.isLoading,
-                  errorMessage: null,
-                ),
+                if (!_pageController.isEdit) ...[
+                  _buildModoToggle(),
+                  const SizedBox(height: 18),
+                ],
+                if (_pageController.isEdit) ...[
+                  PotreiroSelectorField(
+                    label: 'Potreiro',
+                    value: _pageController.selectedPotreiroLabel,
+                    onTap: _openPotreiroSelection,
+                    isLoading: _pageController.isLoading,
+                    errorMessage: _pageController.errorMessage,
+                  ),
+                  AnimalLotSelectorField(
+                    label: 'Lote',
+                    value: _pageController.selectedLotLabel,
+                    onTap: _openLotSelection,
+                    isLoading: _pageController.isLoading,
+                    errorMessage: null,
+                  ),
+                ],
+                if (_pageController.isComBrinco) ...[
+                  PotreiroSelectorField(
+                    label: 'Potreiro',
+                    value: _pageController.selectedPotreiroLabel,
+                    onTap: _openPotreiroSelection,
+                    isLoading: _pageController.isLoading,
+                    errorMessage: _pageController.errorMessage,
+                  ),
+                  AnimalLotSelectorField(
+                    label: 'Lote',
+                    value: _pageController.selectedLotLabel,
+                    onTap: () async {
+                      if (_pageController.selectedPotreiroId == null) {
+                        return;
+                      }
+                      await _openLotSelection();
+                    },
+                    isLoading: _pageController.isLoading,
+                    errorMessage: null,
+                  ),
+                  _buildComBrincoHint(),
+                  if (_pageController.showMaeSelect &&
+                      !_pageController.hasMaes &&
+                      !_pageController.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 18),
+                      child: Text(
+                        'Nenhuma fêmea prenhe neste potreiro/lote.',
+                        style: TextStyle(
+                          color: Color(0xFF8C8C8C),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  if (_pageController.showMaeSelect && _pageController.hasMaes)
+                    _buildMaeSelect(),
+                ],
+                if (_pageController.isSemBrinco) ...[
+                  PotreiroSelectorField(
+                    label: 'Potreiro',
+                    value: _pageController.selectedPotreiroLabel,
+                    onTap: _openPotreiroSelection,
+                    isLoading: _pageController.isLoading,
+                    errorMessage: _pageController.errorMessage,
+                  ),
+                  AnimalLotSelectorField(
+                    label: 'Lote',
+                    value: _pageController.selectedLotLabel,
+                    onTap: _openLotSelection,
+                    isLoading: _pageController.isLoading,
+                    errorMessage: null,
+                  ),
+                  _buildQuantidadeField(),
+                ],
                 _buildDateField(),
-                _buildAnimalsSummary(),
                 _buildObsField(),
                 if (_pageController.errorMessage != null) ...[
                   const SizedBox(height: 8),
@@ -189,7 +241,8 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
                 CustomButton(
                   onPressed: _submit,
                   text: _pageController.isEdit ? 'Salvar' : 'Adicionar',
-                  enabled: !_pageController.isLoading,
+                  enabled:
+                      !_pageController.isLoading && _pageController.isFormValid,
                   isLoading: _pageController.isLoading,
                 ),
                 const SizedBox(height: 80),
@@ -198,6 +251,89 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildModoToggle() {
+    final comSelected =
+        _pageController.modo == AbortoLancamentoModo.comBrinco;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Tipo de registro',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w400,
+            height: 1.50,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _ChoiceRow(
+          leftLabel: 'Com brinco',
+          rightLabel: 'Sem brinco',
+          leftSelected: comSelected,
+          onLeft: () =>
+              _pageController.setModo(AbortoLancamentoModo.comBrinco),
+          onRight: () =>
+              _pageController.setModo(AbortoLancamentoModo.semBrinco),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildComBrincoHint() {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 18),
+      child: Text(
+        'Só aparecem lotes com pelo menos uma fêmea prenhe neste potreiro.',
+        style: TextStyle(color: Color(0xFF8C8C8C), fontSize: 12),
+      ),
+    );
+  }
+
+  Widget _buildMaeSelect() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Brinco da mãe',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<int>(
+          value: _pageController.selectedMaeId,
+          placeholder: _pageController.selectedMaeLabel,
+          options: _pageController.maes
+              .map(
+                (animal) => AppSelectOption<int>(
+                  value: animal.id,
+                  label: animal.brinco!.trim(),
+                ),
+              )
+              .toList(growable: false),
+          onChanged: _pageController.onMaeChanged,
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildQuantidadeField() {
+    return _FieldContainer(
+      label: 'Quantidade de abortos',
+      child: TextField(
+        controller: _pageController.quantidadeAbortosController,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: _inputDecoration('Ex: 3'),
+      ),
     );
   }
 
@@ -222,64 +358,6 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
         maxLines: 5,
         decoration: _inputDecoration('Ex: Registro de aborto'),
       ),
-    );
-  }
-
-  Widget _buildAnimalsSummary() {
-    final count = _pageController.isEdit
-        ? (widget.aborto?.animais.length ?? 0)
-        : _pageController.selectedAnimais.length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Animais',
-          style: TextStyle(
-            color: Color(0xFF313131),
-            fontSize: 14,
-            fontFamily: 'Montserrat',
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Material(
-          color: const Color(0xFFEBEBEB),
-          borderRadius: BorderRadius.circular(8),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: _pageController.isEdit ? null : _openAnimals,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _pageController.isEdit
-                          ? '$count animais vinculados'
-                          : count == 0
-                          ? 'Selecionar animais'
-                          : '$count animais selecionados',
-                      style: const TextStyle(
-                        color: Color(0xFF313131),
-                        fontSize: 14,
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_right,
-                    color: Color(0xFF8C8C8C),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-      ],
     );
   }
 
@@ -322,6 +400,83 @@ class _FieldContainer extends StatelessWidget {
         child,
         const SizedBox(height: 18),
       ],
+    );
+  }
+}
+
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.leftLabel,
+    required this.rightLabel,
+    required this.leftSelected,
+    this.onLeft,
+    this.onRight,
+  });
+
+  final String leftLabel;
+  final String rightLabel;
+  final bool leftSelected;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ChoiceChip(
+            label: leftLabel,
+            selected: leftSelected,
+            onTap: onLeft,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _ChoiceChip(
+            label: rightLabel,
+            selected: !leftSelected,
+            onTap: onRight,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChoiceChip extends StatelessWidget {
+  const _ChoiceChip({required this.label, required this.selected, this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFD9EDE1) : const Color(0xFFF5F5F5),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? MyColors.colorPrimary : const Color(0xFFE2E2E2),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? MyColors.colorPrimary : const Color(0xFF5A5A5A),
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

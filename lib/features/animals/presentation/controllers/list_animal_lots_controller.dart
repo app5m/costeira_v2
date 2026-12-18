@@ -27,7 +27,12 @@ class ListAnimalLotsController extends ChangeNotifier {
   int get rows => _rows;
   AnimalLotsFilterEntity? get currentFilter => _currentFilter;
 
-  Future<void> load({int? id, String? nome, int? appFazendasId}) async {
+  Future<void> load({
+    int? id,
+    String? nome,
+    int? appFazendasId,
+    int? appPotreirosId,
+  }) async {
     _setLoading(true);
     _errorMessage = null;
 
@@ -51,6 +56,7 @@ class ListAnimalLotsController extends ChangeNotifier {
       _currentFilter = AnimalLotsFilterEntity(
         appUsersId: user.id,
         appFazendasId: farmId,
+        appPotreirosId: appPotreirosId,
         id: id,
         nome: nome,
       );

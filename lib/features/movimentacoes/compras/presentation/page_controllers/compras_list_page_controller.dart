@@ -34,11 +34,18 @@ class ComprasListPageController extends ChangeNotifier {
     }
   }
 
+  bool ultimaAcaoFoiRevisaoFinanceira = false;
+
   Future<String?> deleteCompra(CompraEntity compra) async {
+    ultimaAcaoFoiRevisaoFinanceira = false;
     try {
       final result = await _deleteController.delete(compra.id);
       if (result == null || !result.isSuccess) {
         return result?.message ?? 'Nao foi possivel excluir a compra.';
+      }
+      if (result.revisaoFinanceiraPendente) {
+        ultimaAcaoFoiRevisaoFinanceira = true;
+        return result.message;
       }
 
       _listController.removeById(compra.id);

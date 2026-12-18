@@ -119,10 +119,8 @@ class ProfileFarm {
             address: map['endereco']?.toString() ?? '',
             totalArea: map['area_total']?.toString() ?? '',
             usefulArea: map['area_util']?.toString() ?? '',
-            summerLivestockArea:
-                map['area_pecuaria_verao']?.toString() ?? '',
-            winterLivestockArea:
-                map['area_pecuaria_inverno']?.toString() ?? '',
+            summerLivestockArea: map['area_pecuaria_verao']?.toString() ?? '',
+            winterLivestockArea: map['area_pecuaria_inverno']?.toString() ?? '',
             activities: _parseItems(map['atividades']),
             productionSystems: _parseItems(map['producoes']),
           );

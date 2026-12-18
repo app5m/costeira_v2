@@ -1,6 +1,7 @@
 import 'package:costeira/core/common/get_list/domain/entities/list_item_entity.dart';
 import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/components/adaptive_selection_modal.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/core/input_formatters/fixed_two_decimal_input_formatter.dart';
@@ -126,6 +127,7 @@ class _CompraAnimalSheetState extends State<_CompraAnimalSheet> {
 
   final _brincoController = TextEditingController();
   final _pesoController = TextEditingController();
+  String? _condicao;
 
   @override
   void initState() {
@@ -134,6 +136,7 @@ class _CompraAnimalSheetState extends State<_CompraAnimalSheet> {
     if (initial != null) {
       _brincoController.text = initial.brinco;
       _pesoController.text = initial.pesoTotal;
+      _condicao = initial.condicaoAtual;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await widget.pageController.onAnimalSexoChanged(initial.sexo);
         widget.pageController.onAnimalCategoryChanged(
@@ -185,6 +188,12 @@ class _CompraAnimalSheetState extends State<_CompraAnimalSheet> {
             .replaceAll(',', '.')
             .replaceAll('kg', '')
             .trim(),
+        condicaoAtual: AnimalCondicao.normalizar(
+          widget.pageController.shouldShowAnimalSubcategory
+              ? widget.pageController.selectedAnimalSubcategoryId
+              : null,
+          _condicao,
+        ),
       ),
     );
   }
@@ -257,11 +266,20 @@ class _CompraAnimalSheetState extends State<_CompraAnimalSheet> {
                 ),
                 if (widget.pageController.shouldShowAnimalSubcategory)
                   _SheetDropdown<ListItemEntity>(
-                    label: 'Subcategoria',
+                    label: 'Fase',
                     value: widget.pageController.selectedAnimalSubcategoryId,
                     items: widget.pageController.animalSubcategories,
                     onChanged: widget.pageController.onAnimalSubcategoryChanged,
                   ),
+                _SheetCondicaoDropdown(
+                  options: AnimalCondicao.opcoes(
+                    widget.pageController.selectedAnimalSubcategoryId,
+                  ),
+                  hasFase:
+                      widget.pageController.selectedAnimalSubcategoryId != null,
+                  value: _condicao,
+                  onChanged: (value) => setState(() => _condicao = value),
+                ),
                 _SheetDropdown<ListItemEntity>(
                   label: 'Base racial',
                   value: widget.pageController.selectedAnimalBaseRacialId,
@@ -293,6 +311,51 @@ class _CompraAnimalSheetState extends State<_CompraAnimalSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SheetCondicaoDropdown extends StatelessWidget {
+  const _SheetCondicaoDropdown({
+    required this.options,
+    required this.hasFase,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<String> options;
+  final bool hasFase;
+  final String? value;
+  final void Function(String? value) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveValue = options.contains(value) ? value : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Status (opcional)'),
+        const SizedBox(height: 6),
+        AppSelectOverlay<String>(
+          value: effectiveValue,
+          placeholder: options.isNotEmpty
+              ? 'Selecione'
+              : hasFase
+              ? 'Sem status para esta fase'
+              : 'Selecione a fase para ver os status',
+          enabled: options.isNotEmpty,
+          options: options
+              .map(
+                (item) => AppSelectOption<String>(
+                  value: item,
+                  label: AnimalCondicao.rotulo(item) ?? item,
+                ),
+              )
+              .toList(growable: false),
+          onChanged: onChanged,
+        ),
+        const SizedBox(height: 18),
+      ],
     );
   }
 }

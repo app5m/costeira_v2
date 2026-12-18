@@ -54,7 +54,12 @@ class VendaUpsertRequestModel {
   }
 
   static Map<String, dynamic> _animalToJson(VendaUpsertAnimalEntity animal) {
-    return {'id': animal.id, 'peso_total': animal.pesoTotal}
+    // `peso` alimenta o GMD da venda; `peso_total` mantido por compatibilidade.
+    return {
+      'id': animal.id,
+      'peso': animal.pesoTotal,
+      'peso_total': animal.pesoTotal,
+    }
       ..removeWhere((key, value) => value == null);
   }
 }

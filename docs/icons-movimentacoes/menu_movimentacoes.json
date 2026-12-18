@@ -89,7 +89,7 @@
         "id": 18,
         "app_permissoes_id": 2,
         "categoria": "movimentacoes",
-        "nome": "Consumo (carnear)",
+        "nome": "Consumo interno",
         "descricao": null,
         "action": "consumo",
         "icon": "consumo.svg",

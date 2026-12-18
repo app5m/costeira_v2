@@ -23,6 +23,8 @@ class MorteModel extends MorteEntity {
     required super.animais,
     super.appPotreirosId,
     super.potreiro,
+    super.appCausasMorteId,
+    super.causa,
   });
 
   factory MorteModel.fromJson(Map<String, dynamic> json) {
@@ -59,6 +61,10 @@ class MorteModel extends MorteEntity {
       animais: animais,
       appPotreirosId: int.tryParse(json['app_potreiros_id']?.toString() ?? ''),
       potreiro: MovimentacaoReferenceModel.maybeFromJson(json['potreiro']),
+      appCausasMorteId: int.tryParse(
+        json['app_causas_morte_id']?.toString() ?? '',
+      ),
+      causa: json['causa']?.toString(),
     );
   }
 

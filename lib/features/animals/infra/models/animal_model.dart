@@ -21,6 +21,7 @@ class AnimalModel extends AnimalEntity {
     super.ultimaPesagem,
     super.obs,
     super.status,
+    super.condicaoAtual,
     super.categoria,
     super.subcategoria,
     super.baseRacial,
@@ -62,6 +63,7 @@ class AnimalModel extends AnimalEntity {
           json['update_at']?.toString(),
       obs: json['obs']?.toString(),
       status: json['status']?.toString(),
+      condicaoAtual: _condicao(json['condicao_atual']),
       categoria: json['categoria'] is Map<String, dynamic>
           ? AnimalCategoryModel.fromJson(
               json['categoria'] as Map<String, dynamic>,
@@ -111,6 +113,12 @@ class AnimalModel extends AnimalEntity {
       isLocalOnly: json['isLocalOnly'] == true,
       subUsuarioNome: subUsuarioNome(json),
     );
+  }
+
+  static String? _condicao(dynamic raw) {
+    final valor = raw?.toString().trim().toLowerCase();
+    if (valor == null || valor.isEmpty || valor == 'null') return null;
+    return valor;
   }
 
   static AnimalUltimoPeso? _ultimoPeso(dynamic raw) {

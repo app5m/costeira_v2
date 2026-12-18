@@ -1,8 +1,8 @@
+import 'package:costeira/features/account/utils/avatar_url.dart';
 import 'package:costeira/app/app_routes.dart';
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/common/get_list/domain/entities/app_menu_entity.dart';
 import 'package:costeira/core/components/app_snack.dart';
-import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:costeira/core/menus/app_menus_controller.dart';
 import 'package:costeira/core/menus/menu_action_resolver.dart';
 import 'package:costeira/core/menus/menu_icon.dart';
@@ -116,7 +116,9 @@ class _ProfileWebPageState extends State<ProfileWebPage> {
         tipo: profile.tipoPessoa.toString(),
         appSubUsersId: user.appSubUsersId,
         ownerUserId: user.ownerUserId,
-        idGrupo: user.isAdmin ? user.idGrupo : (profile.idGrupo ?? user.idGrupo),
+        idGrupo: user.isAdmin
+            ? user.idGrupo
+            : (profile.idGrupo ?? user.idGrupo),
         managedClientId: user.managedClientId,
       );
       await SessionStorage.saveUserSession(updatedUser);
@@ -143,17 +145,7 @@ class _ProfileWebPageState extends State<ProfileWebPage> {
     return profileEmail.isNotEmpty ? profileEmail : _user?.email.trim() ?? '';
   }
 
-  String? get _avatarUrl {
-    final avatar = _profile?.avatar.trim() ?? '';
-    if (avatar.isEmpty) return null;
-    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
-      return avatar;
-    }
-    if (avatar.startsWith('/')) {
-      return '${Uri.parse(WSConstantes.urlBase).origin}$avatar';
-    }
-    return null;
-  }
+  String? get _avatarUrl => resolveAvatarUrl(_profile?.avatar);
 
   @override
   Widget build(BuildContext context) {

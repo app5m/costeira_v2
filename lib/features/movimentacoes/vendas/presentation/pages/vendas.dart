@@ -48,7 +48,7 @@ class _VendasState extends State<Vendas> with SingleTickerProviderStateMixin {
   }
 
   Future<void> _openAdd() async {
-    await Navigator.push(
+    final result = await Navigator.push<Map<String, dynamic>?>(
       context,
       MaterialPageRoute(builder: (_) => const AddVenda()),
     );
@@ -56,6 +56,14 @@ class _VendasState extends State<Vendas> with SingleTickerProviderStateMixin {
       return;
     }
     await _listPageController.loadInitialData();
+    if (!mounted || result?['success'] != true) {
+      return;
+    }
+    AppSnackBar.show(
+      context: context,
+      message: result?['message']?.toString() ?? 'Venda salva com sucesso.',
+      isError: false,
+    );
   }
 
   Future<void> _showFilterSheet() async {
@@ -105,7 +113,7 @@ class _VendasState extends State<Vendas> with SingleTickerProviderStateMixin {
     if (!mounted) {
       return;
     }
-    await Navigator.push(
+    final result = await Navigator.push<Map<String, dynamic>?>(
       context,
       MaterialPageRoute(builder: (_) => EditVenda(venda: details)),
     );
@@ -113,6 +121,14 @@ class _VendasState extends State<Vendas> with SingleTickerProviderStateMixin {
       return;
     }
     await _listPageController.loadInitialData();
+    if (!mounted || result?['success'] != true) {
+      return;
+    }
+    AppSnackBar.show(
+      context: context,
+      message: result?['message']?.toString() ?? 'Venda salva com sucesso.',
+      isError: false,
+    );
   }
 
   @override
@@ -404,7 +420,9 @@ class _VendasState extends State<Vendas> with SingleTickerProviderStateMixin {
                           AppSnackBar.show(
                             context: pageContext,
                             message: message ?? 'Venda excluida com sucesso.',
-                            isError: message != null,
+                            isError: message != null &&
+                                !_listPageController
+                                    .ultimaAcaoFoiRevisaoFinanceira,
                           );
                         },
                         style: ElevatedButton.styleFrom(

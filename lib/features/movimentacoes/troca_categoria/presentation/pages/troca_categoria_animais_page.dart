@@ -85,6 +85,8 @@ class TrocaCategoriaAnimaisPage extends StatelessWidget {
                                 isSelected: pageController.isAnimalSelected(
                                   animal.id,
                                 ),
+                                invalidMotivo: pageController
+                                    .motivoAnimalInvalido(animal.id),
                                 onTap: () =>
                                     pageController.toggleAnimal(animal),
                               );
@@ -137,11 +139,13 @@ class _AnimalSelectableTile extends StatelessWidget {
   const _AnimalSelectableTile({
     required this.animal,
     required this.isSelected,
+    this.invalidMotivo,
     required this.onTap,
   });
 
   final AnimalEntity animal;
   final bool isSelected;
+  final String? invalidMotivo;
   final VoidCallback onTap;
 
   @override
@@ -154,7 +158,11 @@ class _AnimalSelectableTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(
-            color: isSelected ? MyColors.colorPrimary : const Color(0xFFEBEBEB),
+            color: invalidMotivo != null
+                ? Colors.red.shade300
+                : isSelected
+                ? MyColors.colorPrimary
+                : const Color(0xFFEBEBEB),
           ),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -191,6 +199,20 @@ class _AnimalSelectableTile extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
+                  if (invalidMotivo != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      invalidMotivo!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.red.shade700,
+                        fontSize: 12,
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

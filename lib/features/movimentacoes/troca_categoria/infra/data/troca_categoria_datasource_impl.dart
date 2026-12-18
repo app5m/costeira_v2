@@ -10,7 +10,9 @@ import 'package:costeira/core/offline/sync/sync_queue_service.dart';
 import 'package:costeira/core/utils/app_logger.dart';
 import 'package:costeira/features/movimentacoes/infra/data/movimentacao_offline_datasource_support.dart';
 import 'package:costeira/features/movimentacoes/troca_categoria/domain/entities/delete_troca_categoria_entity.dart';
+import 'package:costeira/features/movimentacoes/troca_categoria/domain/entities/troca_categoria_animal_invalido_entity.dart';
 import 'package:costeira/features/movimentacoes/troca_categoria/domain/entities/troca_categoria_upsert_entity.dart';
+import 'package:costeira/features/movimentacoes/troca_categoria/domain/exceptions/troca_categoria_animais_invalidos_exception.dart';
 import 'package:costeira/features/movimentacoes/troca_categoria/domain/repository/troca_categoria_datasource.dart';
 import 'package:costeira/features/movimentacoes/troca_categoria/infra/models/delete_troca_categoria_request_model.dart';
 import 'package:costeira/features/movimentacoes/troca_categoria/infra/models/troca_categoria_upsert_request_model.dart';
@@ -164,6 +166,13 @@ class TrocaCategoriaDatasourceImpl implements TrocaCategoriaDatasource {
 
     final message = ApiMessage.fromResponse(response);
     if (!message.isSuccess) {
+      final animaisInvalidos = _parseAnimaisInvalidos(map);
+      if (animaisInvalidos.isNotEmpty) {
+        throw TrocaCategoriaAnimaisInvalidosException(
+          message: message.message,
+          animaisInvalidos: animaisInvalidos,
+        );
+      }
       throw ApiException(message.message);
     }
 
@@ -187,6 +196,26 @@ class TrocaCategoriaDatasourceImpl implements TrocaCategoriaDatasource {
         emptyResponse: MovimentacaoOfflineDatasourceSupport.emptyListResponse,
         itemBuilder: _buildCachedTrocaCategoriaItem,
       );
+
+  static List<TrocaCategoriaAnimalInvalidoEntity> _parseAnimaisInvalidos(
+    Map<String, dynamic> map,
+  ) {
+    final raw = map['animais_invalidos'];
+    if (raw is! List) {
+      return const [];
+    }
+    return [
+      for (final item in raw)
+        if (item is Map && int.tryParse('${item['id']}') != null)
+          TrocaCategoriaAnimalInvalidoEntity(
+            id: int.parse('${item['id']}'),
+            brinco: item['brinco']?.toString(),
+            motivo: (item['msg'] ?? item['motivo'] ?? 'Troca inválida.')
+                .toString()
+                .trim(),
+          ),
+    ];
+  }
 
   static Map<String, dynamic> _buildCachedTrocaCategoriaItem(
     Map<String, dynamic> payload,

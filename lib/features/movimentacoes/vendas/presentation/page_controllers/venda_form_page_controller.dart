@@ -152,10 +152,7 @@ class VendaFormPageController extends ChangeNotifier {
       return const [];
     }
     return all
-        .where(
-          (lot) =>
-              lot.appPotreirosId == null || lot.appPotreirosId == potreiroId,
-        )
+        .where((lot) => lot.appPotreirosId == potreiroId)
         .toList(growable: false);
   }
 
@@ -456,7 +453,10 @@ class VendaFormPageController extends ChangeNotifier {
     _initialSnapshot = null;
   }
 
-  Future<void> reloadLots() => _lotsController.load();
+  Future<void> reloadLots({int? appPotreirosId}) => _lotsController.load(
+        appFazendasId: selectedFarmId,
+        appPotreirosId: appPotreirosId ?? selectedPotreiroId,
+      );
   Future<void> reloadPotreiros() => _potreirosController.load();
 
   void onFarmChanged(int? value) {
@@ -471,8 +471,9 @@ class VendaFormPageController extends ChangeNotifier {
     _reloadGroupAnimals();
   }
 
-  void onPotreiroChanged(int? value) {
+  Future<void> onPotreiroChanged(int? value) async {
     selectedPotreiroId = value;
+    await reloadLots(appPotreirosId: value);
     if (selectedLotId != null && !lots.any((lot) => lot.id == selectedLotId)) {
       selectedLotId = null;
     }
@@ -480,8 +481,16 @@ class VendaFormPageController extends ChangeNotifier {
     _reloadGroupAnimals();
   }
 
-  void onLotChanged(int? value) {
+  Future<void> onLotChanged(int? value) async {
     selectedLotId = value;
+    if (value != null) {
+      final lote = _lotsController.lots.where((lot) => lot.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null && potreiroDoLote > 0) {
+        selectedPotreiroId = potreiroDoLote;
+        await reloadLots(appPotreirosId: potreiroDoLote);
+      }
+    }
     notifyListeners();
     _reloadGroupAnimals();
   }

@@ -653,7 +653,7 @@ String _descricaoIndicador(IndicadorId id) {
     case IndicadorId.taxaPrenhez:
       return 'Prenhas sobre matrizes acasaladas';
     case IndicadorId.taxaNatalidade:
-      return 'Crias vivas sobre matrizes acasaladas';
+      return 'Nascimentos sobre matrizes expostas';
     case IndicadorId.taxaDesmame:
       return 'Bezerros desmamados no período';
     case IndicadorId.pesoDesmame:

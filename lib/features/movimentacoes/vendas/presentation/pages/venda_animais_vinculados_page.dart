@@ -1,11 +1,17 @@
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_animal_entity.dart';
+import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_gmd_entity.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
 
 class VendaAnimaisVinculadosPage extends StatelessWidget {
-  const VendaAnimaisVinculadosPage({super.key, required this.animais});
+  const VendaAnimaisVinculadosPage({
+    super.key,
+    required this.animais,
+    this.gmd,
+  });
 
   final List<VendaAnimalEntity> animais;
+  final VendaGmdEntity? gmd;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +45,11 @@ class VendaAnimaisVinculadosPage extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final animal = animais[index];
-                  return _LinkedAnimalTile(index: index + 1, animal: animal);
+                  return _LinkedAnimalTile(
+                    index: index + 1,
+                    animal: animal,
+                    gmd: gmd?.animal(id: animal.id, brinco: animal.brinco),
+                  );
                 },
               ),
       ),
@@ -48,10 +58,15 @@ class VendaAnimaisVinculadosPage extends StatelessWidget {
 }
 
 class _LinkedAnimalTile extends StatelessWidget {
-  const _LinkedAnimalTile({required this.index, required this.animal});
+  const _LinkedAnimalTile({
+    required this.index,
+    required this.animal,
+    this.gmd,
+  });
 
   final int index;
   final VendaAnimalEntity animal;
+  final VendaGmdAnimalEntity? gmd;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +126,7 @@ class _LinkedAnimalTile extends StatelessWidget {
                 ? '-'
                 : '${animal.pesoTotal!.toStringAsFixed(2)} kg',
           ),
+          _InfoRow(label: 'GMD', value: formatarGmdKgDia(gmd?.gmdKgDia)),
           _InfoRow(label: 'Lote', value: animal.lote?.nome ?? '-'),
           _InfoRow(label: 'Potreiro', value: animal.potreiro?.nome ?? '-'),
         ],

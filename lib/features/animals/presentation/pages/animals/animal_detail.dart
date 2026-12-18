@@ -1,3 +1,4 @@
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -60,7 +61,10 @@ class DetailAnimal extends StatelessWidget {
                 'Potreiro',
                 item?.potreiro?.nome.trim() ?? '-',
               ),
-              _buildReadOnlyField('Status', item?.status ?? '-'),
+              _buildReadOnlyField(
+                'Status',
+                AnimalCondicao.rotulo(item?.condicaoAtual) ?? '-',
+              ),
               _buildReadOnlyField('Observações gerais', item?.obs ?? '-'),
             ],
           ),

@@ -188,6 +188,60 @@ class FinanceiroApi {
     });
   }
 
+  Future<Map<String, dynamic>> contextoFinanceiro() async {
+    final raw = await _post(WSConstantes.financeiroContexto);
+    if (raw is List && raw.isNotEmpty && raw.first is Map) {
+      return Map<String, dynamic>.from(raw.first as Map);
+    }
+    return _primeiroMapa(raw) ?? const {};
+  }
+
+  Future<({List<Map<String, dynamic>> itens, int total})> pendenciasProdutivo() async {
+    final raw = await _post(WSConstantes.financeiroPendenciasProdutivo);
+    final mapa = _primeiroMapa(raw) ?? const {};
+    final dados = mapa['dados'];
+    final itens = dados is List
+        ? [
+            for (final item in dados)
+              if (item is Map) Map<String, dynamic>.from(item),
+          ]
+        : <Map<String, dynamic>>[];
+    final total = int.tryParse(mapa['total']?.toString() ?? '') ?? itens.length;
+    return (itens: itens, total: total);
+  }
+
+  Future<void> confirmarRevisaoProdutivo({
+    required int id,
+    required String data,
+    required String motivo,
+    required String chave,
+  }) async {
+    await _post(WSConstantes.financeiroConfirmarRevisaoProdutivo, {
+      'id': id,
+      'data': data,
+      'motivo': motivo,
+      'chave_idempotencia': chave,
+    });
+  }
+
+  Future<bool> configurarEstoqueInsumos({
+    required bool controlaEstoque,
+    required String motivo,
+    required String chave,
+  }) async {
+    final raw = await _post(WSConstantes.financeiroConfigurarEstoqueInsumos, {
+      'controla_estoque_insumos': controlaEstoque,
+      'motivo': motivo,
+      'chave_idempotencia': chave,
+    });
+    final mapa = _primeiroMapa(raw);
+    final flag = mapa?['controla_estoque_insumos'];
+    if (flag is bool) return flag;
+    if (flag?.toString() == '1') return true;
+    if (flag?.toString() == '0') return false;
+    return controlaEstoque;
+  }
+
   Future<void> registrarBaixa({
     required int lancamentoId,
     required int contaId,

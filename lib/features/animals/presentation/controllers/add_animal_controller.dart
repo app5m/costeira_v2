@@ -4,12 +4,14 @@ import 'package:costeira/core/storage/session_storage.dart';
 import 'package:costeira/core/utils/app_logger.dart';
 import 'package:costeira/features/animals/domain/entities/animal_upsert_entity.dart';
 import 'package:costeira/features/animals/domain/usecases/create_animal_usecase.dart';
+import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:flutter/foundation.dart';
 
 class AddAnimalController extends ChangeNotifier {
-  AddAnimalController(this._createAnimalUsecase);
+  AddAnimalController(this._createAnimalUsecase, this._resolveCurrentFarmId);
 
   final CreateAnimalUsecase _createAnimalUsecase;
+  final ResolveCurrentFarmId _resolveCurrentFarmId;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -43,8 +45,17 @@ class AddAnimalController extends ChangeNotifier {
         throw ApiException('Usuário não autenticado.');
       }
 
+      // Sem a fazenda no cadastro o animal não aparece na listagem (filtrada por fazenda).
+      final farmId = await _resolveCurrentFarmId(
+        preferred: animal.appFazendasId,
+        userId: _currentUserId!,
+      );
+      if (farmId == null || farmId <= 0) {
+        throw ApiException('Selecione uma fazenda antes de cadastrar o animal.');
+      }
+
       final result = await _createAnimalUsecase(
-        animal.copyWith(appUsersId: _currentUserId),
+        animal.copyWith(appUsersId: _currentUserId, appFazendasId: farmId),
       );
       _lastResult = result;
       AppLogger.success(

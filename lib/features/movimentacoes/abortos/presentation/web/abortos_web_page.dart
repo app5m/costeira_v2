@@ -5,6 +5,7 @@ import 'package:costeira/core/components/web_page_dialog.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/controllers/get_aborto_charts_controller.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/page_controllers/abortos_list_page_controller.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/page_controllers/abortos_page_controller.dart';
+import 'package:costeira/features/movimentacoes/abortos/presentation/helpers/aborto_display_labels.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/pages/aborto_form_page.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/aborto_animal_entity.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/aborto_charts_entity.dart';
@@ -954,9 +955,7 @@ class _AbortoActions extends StatelessWidget {
   }
 }
 
-String _abortoTitle(AbortoEntity aborto) {
-  return aborto.qtdAnimais == 1 ? '1 animal' : '${aborto.qtdAnimais} animais';
-}
+String _abortoTitle(AbortoEntity aborto) => abortoListTitle(aborto);
 
 String _abortoSubtitle(AbortoEntity aborto) {
   if (aborto.obs?.trim().isNotEmpty == true) return aborto.obs!.trim();
@@ -1010,13 +1009,15 @@ class _AbortoDetailsWebDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _DetailField(label: 'Data', value: aborto.data),
+          _DetailField(
+            label: 'Tipo de lançamento',
+            value: abortoTipoLancamentoLabel(aborto),
+          ),
           _DetailField(label: 'Potreiro', value: aborto.potreiro?.nome),
           _DetailField(label: 'Lote', value: aborto.lote?.nome),
           _DetailField(
-            label: 'Animais',
-            value: aborto.qtdAnimais == 1
-                ? '1 animal'
-                : '${aborto.qtdAnimais} animais',
+            label: 'Quantidade',
+            value: abortoQuantidadeDetalhe(aborto),
           ),
           _DetailField(label: 'Peso médio', value: _formatKg(aborto.pesoMedio)),
           _DetailField(label: 'Peso total', value: _formatKg(aborto.pesoTotal)),

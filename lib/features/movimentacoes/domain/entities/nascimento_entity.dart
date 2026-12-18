@@ -8,6 +8,8 @@ class NascimentoEntity {
     required this.appMovimentacoesCategoriasId,
     required this.data,
     required this.qtdAnimais,
+    this.qtdMachos,
+    this.qtdFemeas,
     this.pesoMedio,
     this.pesoTotal,
     this.valorTotal,
@@ -31,6 +33,8 @@ class NascimentoEntity {
   final int appMovimentacoesCategoriasId;
   final String data;
   final int qtdAnimais;
+  final int? qtdMachos;
+  final int? qtdFemeas;
   final double? pesoMedio;
   final double? pesoTotal;
   final String? valorTotal;

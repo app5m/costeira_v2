@@ -36,6 +36,7 @@ class ListAnimalsController extends ChangeNotifier {
     String? brinco,
     bool brincoOnly = false,
     String? status,
+    String? condicaoAtual,
   }) async {
     AppLogger.info(
       'ANIMAIS LIST CONTROLLER: INICIANDO CARREGAMENTO DE ANIMAIS',
@@ -73,6 +74,7 @@ class ListAnimalsController extends ChangeNotifier {
         brinco: brinco,
         brincoOnly: brincoOnly,
         status: status,
+        condicaoAtual: condicaoAtual,
       );
 
       final result = await _getAnimalsUsecase(_currentFilter!);

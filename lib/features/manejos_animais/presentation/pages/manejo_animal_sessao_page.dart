@@ -274,7 +274,8 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
     return switch (painel) {
       ManejoPainel.pesagem => _pesagem(),
       ManejoPainel.sanitario => _estoque(1, 'Produto', usarUnidade: true),
-      ManejoPainel.nutricao => _estoque(2, 'Produto', usarUnidade: true),
+      ManejoPainel.nutricao =>
+          _estoque(2, 'Produto', usarUnidade: true, totalLote: true),
       ManejoPainel.veterinario => _veterinario(),
       ManejoPainel.identificacao => _identificacao(),
       ManejoPainel.trocaCategoria => _trocaCategoria(),
@@ -402,7 +403,9 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
                   ),
                 ),
                 Text(
-                  'gmd ${_fmt(linha.gmd)}',
+                  linha.gmd == null
+                      ? 'gmd Indisponível'
+                      : 'gmd ${_fmt(linha.gmd)} kg/d',
                   style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 10),
                 ),
               ],
@@ -414,11 +417,15 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
   }
 
   String _ultimo(PesagemLinha linha) {
-    final ultimo = linha.animal.ultimoPeso;
-    if (ultimo == null || !ultimo.temPesagem) {
-      return 'sem peso';
+    final ref = linha.referencia;
+    if (ref == null || !ref.disponivel || ref.pesoAnterior == null) {
+      return 'sem ref.';
     }
-    return '${ultimo.peso} kg · ${ultimo.qtdDias ?? 0}d';
+    final data = ref.dataAnterior?.trim();
+    if (data == null || data.isEmpty) {
+      return '${ref.pesoAnterior} kg · ${ref.qtdDias}d';
+    }
+    return '${ref.pesoAnterior} kg · $data · ${ref.qtdDias}d';
   }
 
   List<Widget> _estoque(
@@ -428,6 +435,7 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
     bool comObs = true,
     bool comRegistrar = true,
     bool usarUnidade = false,
+    bool totalLote = false,
   }) {
     final produtos = _controller.insumosDaCategoria(categoriaEstoque);
     if (produtos.isEmpty) {
@@ -441,6 +449,10 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
       ];
     }
     final produto = _controller.insumoSelecionado;
+    final n = _controller.escopoAnimais.length;
+    final resumo = totalLote
+        ? 'Por animal ${_controller.dosePorAnimal.toStringAsFixed(2)}${_sufixoUnidade(produto, usarUnidade)} · $n animal(is)'
+        : 'Total ${_controller.doseTotal}${_sufixoUnidade(produto, usarUnidade)} · $n animal(is)';
     return [
       if (comEscopo) _escopo(),
       _select(
@@ -461,25 +473,36 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
             style: const TextStyle(color: Color(0xFF313131), fontSize: 13, fontFamily: 'Montserrat'),
           ),
         ),
-      _Label(_rotuloQuantidade(produto, usarUnidade)),
+      _Label(_rotuloQuantidade(produto, usarUnidade, totalLote: totalLote)),
       _input(
         controller: _controller.dose,
         hint: '0',
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        keyboardType: totalLote
+            ? TextInputType.number
+            : const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
       ),
       if (_controller.saldoInsuficiente)
         _erro('Saldo insuficiente no estoque para esta aplicação.')
       else
-        _resumo(
-          'Total ${_controller.doseTotal}${_sufixoUnidade(produto, usarUnidade)} · ${_controller.escopoAnimais.length} animal(is)',
-        ),
+        _resumo(resumo),
       if (comObs) _obs(),
       if (comRegistrar) _registrar('Registrar na sessão'),
     ];
   }
 
-  String _rotuloQuantidade(InsumoEntity? produto, bool usarUnidade) {
+  String _rotuloQuantidade(
+    InsumoEntity? produto,
+    bool usarUnidade, {
+    bool totalLote = false,
+  }) {
+    if (totalLote) {
+      final unidade = produto?.unidade?.nome.trim() ?? '';
+      if (unidade.isEmpty) {
+        return 'Quantidade total do lote';
+      }
+      return '${unidade[0].toUpperCase()}${unidade.substring(1)} total do lote';
+    }
     if (!usarUnidade) {
       return 'Dose por animal';
     }
@@ -786,7 +809,12 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
             child: Text(
               _controller.cadastrandoBrinco
                   ? 'Nenhum animal sem brinco neste grupo.'
-                  : 'Nenhum animal com brinco neste grupo.',
+                  : _controller.painel == ManejoPainel.pesagem ||
+                          (_controller.painel == ManejoPainel.identificacao &&
+                              _controller.identificacaoModo ==
+                                  ManejoIdentificacaoModo.troca)
+                      ? 'Nenhum animal com brinco neste grupo.'
+                      : 'Nenhum animal neste grupo. Volte e ajuste o filtro.',
               style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 13),
             ),
           )

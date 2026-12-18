@@ -8,6 +8,7 @@ class ApiMessage {
     this.type,
     this.extra,
     this.resourceId,
+    this.revisaoFinanceiraPendente = false,
   });
 
   final String status;
@@ -15,6 +16,7 @@ class ApiMessage {
   final String? type;
   final dynamic extra;
   final int? resourceId;
+  final bool revisaoFinanceiraPendente;
 
   bool get isSuccess => status == '01';
 
@@ -35,12 +37,18 @@ class ApiMessage {
       'API MESSAGE: STATUS=${status.isEmpty ? '01' : status} MESSAGE=$message RAW_MAP=$map',
     );
 
+    final revisao = map['revisao_financeira_pendente'];
+    final revisaoPendente = revisao == true ||
+        revisao?.toString() == '1' ||
+        revisao?.toString().toLowerCase() == 'true';
+
     return ApiMessage(
       status: status.isEmpty ? '01' : status,
       message: message,
       type: map['type']?.toString(),
       extra: map['msg2'],
       resourceId: _resourceId(map),
+      revisaoFinanceiraPendente: revisaoPendente,
     );
   }
 

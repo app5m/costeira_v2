@@ -15,6 +15,7 @@ class AnimalLotsFilterRequestModel {
         'token': WSConstantes.token,
         'app_users_id': filter.appUsersId,
         'app_fazendas_id': filter.appFazendasId,
+        'app_potreiros_id': filter.appPotreirosId,
         'id': filter.id,
         'nome': filter.nome,
       }..removeWhere((key, value) => value == null)),

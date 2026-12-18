@@ -15,6 +15,7 @@ import 'package:costeira/features/fazendas/domain/entities/fazenda_filter_entity
 import 'package:costeira/features/fazendas/domain/usecases/get_fazendas_usecase.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/financeiro/domain/chave_idempotencia.dart';
+import 'package:costeira/features/financeiro/domain/pendencia_produtivo.dart';
 import 'package:costeira/features/financeiro/infra/financeiro_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -811,6 +812,11 @@ class FinanceiroLoja extends ChangeNotifier {
   String? erro;
   String? erroParcerias;
   int? _parceriasInvestidorId;
+  List<PendenciaProdutivo> pendenciasProdutivo = const [];
+  int totalPendenciasProdutivo = 0;
+  bool carregandoPendenciasProdutivo = false;
+  bool? controlaEstoqueInsumos;
+  bool carregandoEstoqueInsumos = false;
 
   /// Contexto + investidores + contas (baixa/despesa). Sem flood do módulo completo.
   Future<void> prepararParaInvestidores() async {
@@ -1037,6 +1043,8 @@ class FinanceiroLoja extends ChangeNotifier {
         for (final item in (dados is List ? dados : const []))
           if (item is Map) _lancamentoDe(Map<String, dynamic>.from(item), linhas),
       ];
+      await _carregarPendenciasProdutivo();
+      await _carregarContextoFinanceiroApi();
     } on ApiException catch (error) {
       erro = error.message;
     } catch (error) {
@@ -1639,6 +1647,111 @@ class FinanceiroLoja extends ChangeNotifier {
     final n = double.tryParse(valor.trim().replaceAll(',', '.'));
     if (n == null) throw ApiException('Percentual inválido.');
     return n.toStringAsFixed(6);
+  }
+
+  Future<void> _carregarContextoFinanceiroApi() async {
+    try {
+      final mapa = await _api.contextoFinanceiro();
+      final flag = mapa['controla_estoque_insumos'];
+      if (flag is bool) {
+        controlaEstoqueInsumos = flag;
+      } else {
+        controlaEstoqueInsumos = flag?.toString() == '1';
+      }
+    } catch (_) {
+      controlaEstoqueInsumos ??= true;
+    }
+  }
+
+  Future<void> carregarPendenciasProdutivo() => _carregarPendenciasProdutivo();
+
+  Future<void> _carregarPendenciasProdutivo() async {
+    carregandoPendenciasProdutivo = true;
+    notifyListeners();
+    try {
+      final pacote = await _api.pendenciasProdutivo();
+      pendenciasProdutivo = [
+        for (final item in pacote.itens)
+          PendenciaProdutivo.fromMap(item),
+      ].where((p) => p.id > 0).toList(growable: false);
+      totalPendenciasProdutivo = pacote.total;
+    } catch (_) {
+      pendenciasProdutivo = const [];
+      totalPendenciasProdutivo = 0;
+    } finally {
+      carregandoPendenciasProdutivo = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> confirmarPendenciaProdutivo(PendenciaProdutivo item) async {
+    if (item.ehRevisao) {
+      throw ApiException('Use confirmar revisão para esta pendência.');
+    }
+    final lote = ChaveIdempotencia.loteSalvar();
+    var i = 0;
+    for (final titulo in item.titulos) {
+      await _api.confirmarLancamento(
+        titulo.id,
+        chave: ChaveIdempotencia.montar(lote.uuid, 'confirmar-$i'),
+        motivo: 'Confirmação ${item.rotuloOrigem} #${item.origemId}',
+      );
+      i++;
+    }
+    await Future.wait([carregar(), _carregarPendenciasProdutivo()]);
+  }
+
+  Future<void> confirmarRevisaoPendenciaProdutivo({
+    required PendenciaProdutivo item,
+    required String data,
+    required String motivo,
+  }) async {
+    await _api.confirmarRevisaoProdutivo(
+      id: item.id,
+      data: data,
+      motivo: motivo,
+      chave: ChaveIdempotencia.nova('revisao-produtivo'),
+    );
+    await Future.wait([carregar(), _carregarPendenciasProdutivo()]);
+  }
+
+  Future<void> registrarBaixaTituloPendencia({
+    required TituloPendenciaProdutivo titulo,
+    required bool entrada,
+    required int contaId,
+    required String data,
+    required String valor,
+  }) async {
+    await _api.registrarBaixa(
+      lancamentoId: titulo.id,
+      contaId: contaId,
+      data: data,
+      valor: valor,
+      chave: ChaveIdempotencia.nova('baixa-pendencia'),
+      motivo: entrada
+          ? 'Recebimento ${titulo.descricao}'
+          : 'Pagamento ${titulo.descricao}',
+    );
+    await Future.wait([carregar(), _carregarPendenciasProdutivo()]);
+  }
+
+  Future<bool> salvarControleEstoqueInsumos(bool ativo, {String? motivo}) async {
+    carregandoEstoqueInsumos = true;
+    notifyListeners();
+    try {
+      final valor = await _api.configurarEstoqueInsumos(
+        controlaEstoque: ativo,
+        motivo: (motivo ?? '').trim().isEmpty
+            ? 'Alteração do controle de estoque de insumos'
+            : motivo!.trim(),
+        chave: ChaveIdempotencia.nova('estoque-insumos'),
+      );
+      controlaEstoqueInsumos = valor;
+      return valor;
+    } finally {
+      carregandoEstoqueInsumos = false;
+      notifyListeners();
+    }
   }
 
   Future<void> _carregarContexto() async {

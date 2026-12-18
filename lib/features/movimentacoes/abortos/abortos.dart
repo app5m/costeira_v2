@@ -1,4 +1,5 @@
 import 'package:costeira/core/components/app_snack.dart';
+import 'package:costeira/features/movimentacoes/abortos/presentation/helpers/aborto_display_labels.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/pages/add_aborto.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/pages/detailabortos.dart';
 import 'package:costeira/features/movimentacoes/abortos/presentation/page_controllers/abortos_list_page_controller.dart';
@@ -442,8 +443,5 @@ class _AbortoCard extends StatelessWidget {
     );
   }
 
-  String get _title {
-    final count = aborto.qtdAnimais;
-    return count == 1 ? '1 animal' : '$count animais';
-  }
+  String get _title => abortoListTitle(aborto);
 }

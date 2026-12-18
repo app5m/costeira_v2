@@ -110,6 +110,16 @@ class AbigeatoAnimaisPage extends StatelessWidget {
             ),
           ),
         ),
+        if (pageController.errorMessage != null)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: embeddedInDialog ? 24 : 20,
+            ),
+            child: Text(
+              pageController.errorMessage!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
         if (embeddedInDialog)
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: listMaxHeight),

@@ -1,4 +1,9 @@
 import 'package:costeira/features/movimentacoes/compras/domain/entities/compra_upsert_animal_entity.dart';
+import 'package:costeira/features/movimentacoes/compras/domain/entities/compra_upsert_parcela_entity.dart';
+
+/// API `movimentacoes/adicionarCompra` (create).
+const String compraFormaPagamentoAVista = 'a_vista';
+const String compraFormaPagamentoBoleto = 'boleto';
 
 class CompraUpsertEntity {
   const CompraUpsertEntity({
@@ -23,6 +28,9 @@ class CompraUpsertEntity {
     this.pesoTotal,
     this.pesoMedio,
     this.animais = const [],
+    this.formaPagamento,
+    this.dataVencimento,
+    this.parcelas = const [],
   });
 
   final int? id;
@@ -46,6 +54,9 @@ class CompraUpsertEntity {
   final String? pesoTotal;
   final String? pesoMedio;
   final List<CompraUpsertAnimalEntity> animais;
+  final String? formaPagamento;
+  final String? dataVencimento;
+  final List<CompraUpsertParcelaEntity> parcelas;
 
   bool get isIndividual => tipoCadastro == 'individual';
 
@@ -71,6 +82,9 @@ class CompraUpsertEntity {
     String? pesoTotal,
     String? pesoMedio,
     List<CompraUpsertAnimalEntity>? animais,
+    String? formaPagamento,
+    String? dataVencimento,
+    List<CompraUpsertParcelaEntity>? parcelas,
   }) {
     return CompraUpsertEntity(
       id: id ?? this.id,
@@ -96,6 +110,9 @@ class CompraUpsertEntity {
       pesoTotal: pesoTotal ?? this.pesoTotal,
       pesoMedio: pesoMedio ?? this.pesoMedio,
       animais: animais ?? this.animais,
+      formaPagamento: formaPagamento ?? this.formaPagamento,
+      dataVencimento: dataVencimento ?? this.dataVencimento,
+      parcelas: parcelas ?? this.parcelas,
     );
   }
 }

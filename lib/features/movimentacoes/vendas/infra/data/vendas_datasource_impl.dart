@@ -1,6 +1,6 @@
 import 'package:costeira/core/api/api_exception.dart';
-import 'package:costeira/core/api/api_response_utils.dart';
 import 'package:costeira/core/config/ws_constantes.dart';
+import 'package:costeira/core/api/mutation_api_message.dart';
 import 'package:costeira/core/models/api_message.dart';
 import 'package:costeira/core/offline/cache/offline_mutation_cache_service.dart';
 import 'package:costeira/core/offline/offline_api_service.dart';
@@ -118,7 +118,7 @@ class VendasDatasourceImpl implements VendasDatasource {
     final isPendingSync =
         result.extra is Map &&
         (result.extra as Map)['sync_pending'] == true;
-    if (result.isSuccess && !isPendingSync) {
+    if (result.isSuccess && !result.revisaoFinanceiraPendente && !isPendingSync) {
       await _mutationCacheService.applyMutation(
         action: SyncOperation.delete,
         listEndpoint: WSConstantes.movimentacoesListar,
@@ -242,32 +242,11 @@ class VendasDatasourceImpl implements VendasDatasource {
     required String operationName,
     required String expectedSuccessMessage,
   }) {
-    final map = responseAsMap(response);
-    final hasMutationContract =
-        map.containsKey('status') || map.containsKey('msg');
-
-    if (!hasMutationContract) {
-      AppLogger.error(
-        'VENDAS DATASOURCE: $operationName RETORNOU CONTRATO INVALIDO RAW=$response',
-      );
-      throw ApiException(
-        'Resposta inesperada da API ao executar $operationName.',
-      );
-    }
-
-    final message = ApiMessage.fromResponse(response);
-    if (!message.isSuccess) {
-      throw ApiException(message.message);
-    }
-
-    if (message.message.trim().isEmpty) {
-      return ApiMessage(
-        status: message.status,
-        message: expectedSuccessMessage,
-      );
-    }
-
-    return message;
+    return parseMutationApiMessage(
+      response,
+      operationName: operationName,
+      expectedSuccessMessage: expectedSuccessMessage,
+    );
   }
 
   static final OfflineCacheMutation _vendasOfflineCacheMutation =

@@ -82,21 +82,25 @@ class ParceiroFormPageController extends ChangeNotifier {
   String? get cnpjMessage => _cnpjMessage;
   bool get cnpjMessageIsError => _cnpjMessageIsError;
 
+  /// Só o nome é obrigatório. Os demais campos, se preenchidos, precisam ser válidos.
   bool get isFormValid {
-    if (nomeController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
-        _digits(celularController.text).length < 10 ||
-        enderecoController.text.trim().isEmpty ||
-        numeroController.text.trim().isEmpty) {
-      return false;
-    }
+    if (nomeController.text.trim().isEmpty) return false;
+
+    final email = emailController.text.trim();
+    if (email.isNotEmpty && !_emailRegex.hasMatch(email)) return false;
+
+    final celular = _digits(celularController.text);
+    if (celular.isNotEmpty && celular.length < 10) return false;
+
     if (isPessoaFisica) {
-      return BRValidators.validateCPF(_digits(cpfController.text));
+      final cpf = _digits(cpfController.text);
+      return cpf.isEmpty || BRValidators.validateCPF(cpf);
     }
-    return BRValidators.validateCNPJ(_digits(cnpjController.text)) &&
-        nomeFantasiaController.text.trim().isNotEmpty &&
-        razaoSocialController.text.trim().isNotEmpty;
+    final cnpj = _digits(cnpjController.text);
+    return cnpj.isEmpty || BRValidators.validateCNPJ(cnpj);
   }
+
+  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   void init({
     required ParceiroKind kind,
@@ -188,7 +192,7 @@ class ParceiroFormPageController extends ChangeNotifier {
     if (!isFormValid) {
       return const PageActionResult(
         isSuccess: false,
-        message: 'Preencha os campos obrigatorios.',
+        message: 'Informe o nome e corrija os campos preenchidos incorretamente.',
       );
     }
 

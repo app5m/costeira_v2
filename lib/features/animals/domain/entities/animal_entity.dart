@@ -19,6 +19,7 @@ class AnimalEntity {
     this.ultimaPesagem,
     this.obs,
     this.status,
+    this.condicaoAtual,
     this.categoria,
     this.subcategoria,
     this.baseRacial,
@@ -47,6 +48,9 @@ class AnimalEntity {
   final String? ultimaPesagem;
   final String? obs;
   final String? status;
+
+  /// Condição atual do animal ativo (ex.: prenhe, vazia, engorda).
+  final String? condicaoAtual;
   final AnimalCategoryEntity? categoria;
   final AnimalReferenceEntity? subcategoria;
   final AnimalReferenceEntity? baseRacial;

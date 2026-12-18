@@ -1,3 +1,4 @@
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_category_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_item_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_subcategory_entity.dart';
@@ -29,15 +30,6 @@ class AnimalAddPageController extends ChangeNotifier {
     pesoController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
   }
-
-  static const int matrixCategoryId = 10;
-  static const List<String> animalStatuses = [
-    'parida',
-    'prenhe',
-    'vazia',
-    'descarte',
-    'engorda',
-  ];
 
   final AddAnimalController _controller;
   final GetListController _getListController;
@@ -100,12 +92,13 @@ class AnimalAddPageController extends ChangeNotifier {
 
   String get selectedPotreiroLabel =>
       selectedPotreiro?.nome ?? 'Selecionar potreiro';
-  bool get requiresSubcategory =>
-      selectedSexo == 2 && selectedCategoryId == matrixCategoryId;
-  bool get shouldShowStatusField =>
-      selectedSexo == 2 &&
-      selectedCategoryId == matrixCategoryId &&
-      selectedSubcategoryId != null;
+  /// Toda categoria tem fases (subcategorias); a fase define o status possível.
+  bool get requiresSubcategory => subcategories.isNotEmpty;
+
+  /// Status (`condicao_atual`) permitidos para a fase escolhida.
+  List<String> get condicaoOpcoes =>
+      AnimalCondicao.opcoes(selectedSubcategoryId);
+  bool get shouldShowStatusField => condicaoOpcoes.isNotEmpty;
   bool get isFormValid =>
       selectedSexo != null &&
       selectedCategoryId != null &&
@@ -209,7 +202,7 @@ class AnimalAddPageController extends ChangeNotifier {
     if (requiresSubcategory && selectedSubcategoryId == null) {
       return const PageActionResult(
         isSuccess: false,
-        message: 'Selecione a subcategoria da matriz.',
+        message: 'Selecione a fase do animal.',
       );
     }
 
@@ -225,7 +218,7 @@ class AnimalAddPageController extends ChangeNotifier {
           brinco: _emptyToNull(brincoController.text),
           peso: _normalizePeso(pesoController.text),
           obs: _emptyToNull(obsController.text),
-          status: shouldShowStatusField ? selectedStatus : null,
+          condicaoAtual: shouldShowStatusField ? selectedStatus : null,
         ),
       );
 
@@ -263,9 +256,7 @@ class AnimalAddPageController extends ChangeNotifier {
       selectedCategoryId = null;
     }
 
-    if (!requiresSubcategory || subcategories.isEmpty) {
-      selectedSubcategoryId = null;
-    } else if (!subcategories.any((item) => item.id == selectedSubcategoryId)) {
+    if (!subcategories.any((item) => item.id == selectedSubcategoryId)) {
       selectedSubcategoryId = null;
     }
 
@@ -280,9 +271,10 @@ class AnimalAddPageController extends ChangeNotifier {
   }
 
   void _syncStatusVisibility() {
-    if (!shouldShowStatusField) {
-      selectedStatus = null;
-    }
+    selectedStatus = AnimalCondicao.normalizar(
+      selectedSubcategoryId,
+      selectedStatus,
+    );
   }
 
   String? _emptyToNull(String value) {

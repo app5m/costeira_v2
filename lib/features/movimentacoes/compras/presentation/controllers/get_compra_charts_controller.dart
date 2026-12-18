@@ -1,14 +1,19 @@
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/storage/session_storage.dart';
+import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/compra_charts_entity.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/movimentacao_charts_filter_entity.dart';
 import 'package:costeira/features/movimentacoes/domain/usecases/get_compra_charts_usecase.dart';
 import 'package:flutter/foundation.dart';
 
 class GetCompraChartsController extends ChangeNotifier {
-  GetCompraChartsController(this._getCompraChartsUsecase);
+  GetCompraChartsController(
+    this._getCompraChartsUsecase,
+    this._resolveCurrentFarmId,
+  );
 
   final GetCompraChartsUsecase _getCompraChartsUsecase;
+  final ResolveCurrentFarmId _resolveCurrentFarmId;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -33,8 +38,19 @@ class GetCompraChartsController extends ChangeNotifier {
         throw ApiException('Usuario nao autenticado para carregar graficos.');
       }
 
+      int? farmId;
+      try {
+        farmId = await _resolveCurrentFarmId(userId: user.id);
+      } catch (_) {
+        farmId = await SessionStorage.getSelectedFarmId();
+      }
+
       final result = await _getCompraChartsUsecase(
-        MovimentacaoChartsFilterEntity(appUsersId: user.id, month: nextMonth),
+        MovimentacaoChartsFilterEntity(
+          appUsersId: user.id,
+          month: nextMonth,
+          appFazendasId: farmId,
+        ),
       );
 
       if (requestVersion != _reloadVersion) {

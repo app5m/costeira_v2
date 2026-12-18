@@ -29,6 +29,7 @@ class AnimalsFilterRequestModel {
       if (filter.brincoOnly) 'brincos': true,
       if (!filter.brincoOnly) 'brinco': filter.brinco,
       'status': filter.status,
+      'condicao_atual': filter.condicaoAtual,
     };
     data.removeWhere((key, value) => key != 'app_fazendas_id' && value == null);
     return AnimalsFilterRequestModel._(withSubUser(data));

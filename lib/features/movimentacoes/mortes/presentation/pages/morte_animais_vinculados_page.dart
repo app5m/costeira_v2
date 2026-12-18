@@ -61,6 +61,8 @@ class MorteAnimaisVinculadosPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
+                        if (animal.isNatimorto)
+                          const _InfoRow(label: 'Tipo', value: 'Natimorto'),
                         _InfoRow(
                           label: 'Categoria',
                           value: animal.categoria?.nome ?? '-',

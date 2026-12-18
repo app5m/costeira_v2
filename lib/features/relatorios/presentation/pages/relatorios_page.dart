@@ -380,10 +380,6 @@ class _Detalhe extends StatelessWidget {
                           style: subtituloRelatorio,
                         ),
                       ],
-                      if (controller.lista.limitacoes.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        LimitacoesRelatorio(itens: controller.lista.limitacoes),
-                      ],
                     ],
                   ],
                 ),

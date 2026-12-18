@@ -1,3 +1,4 @@
+import 'package:br_validators/validators/br_validators.dart';
 import 'package:costeira/app/app_routes.dart';
 import 'package:costeira/core/components/app_buttons.dart';
 import 'package:costeira/core/components/app_form_field.dart';
@@ -45,7 +46,9 @@ class _RegisterResponsibleWebPageState
   Widget build(BuildContext context) {
     return AuthWebFrame(
       title: 'Cadastrar',
-      subtitle: 'Agora informe os dados do responsável.',
+      subtitle: widget.draft.tipoPessoa == 1
+          ? 'Agora informe seus dados pessoais.'
+          : 'Agora informe os dados do responsável.',
       fallbackRoute: AppRoutes.registerCompany,
       body: Form(
         key: _formKey,
@@ -122,6 +125,9 @@ class _RegisterResponsibleWebPageState
       return 'Campo obrigatório';
     }
     if (cleanValue.length != 11) {
+      return 'CPF inválido';
+    }
+    if (widget.draft.tipoPessoa == 1 && !BRValidators.validateCPF(cleanValue)) {
       return 'CPF inválido';
     }
     return null;

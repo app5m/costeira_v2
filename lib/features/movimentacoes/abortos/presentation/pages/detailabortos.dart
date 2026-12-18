@@ -1,3 +1,4 @@
+import 'package:costeira/features/movimentacoes/abortos/presentation/helpers/aborto_display_labels.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/aborto_entity.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
@@ -32,9 +33,13 @@ class DetailAbortos extends StatelessWidget {
         child: Column(
           children: [
             _InfoField(label: 'Data', value: aborto.data),
+            _InfoField(
+              label: 'Tipo de lançamento',
+              value: abortoTipoLancamentoLabel(aborto),
+            ),
             _InfoField(label: 'Potreiro', value: aborto.potreiro?.nome),
             _InfoField(label: 'Lote', value: aborto.lote?.nome),
-            _InfoField(label: 'Animais', value: _animalsLabel),
+            _InfoField(label: 'Quantidade', value: abortoQuantidadeDetalhe(aborto)),
             _InfoField(label: 'Peso medio', value: _formatKg(aborto.pesoMedio)),
             _InfoField(label: 'Peso total', value: _formatKg(aborto.pesoTotal)),
             _InfoField(label: 'Observações', value: aborto.obs, maxLines: 4),
@@ -43,11 +48,6 @@ class DetailAbortos extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String get _animalsLabel {
-    final count = aborto.qtdAnimais;
-    return count == 1 ? '1 animal' : '$count animais';
   }
 
   String? _formatKg(double? value) {

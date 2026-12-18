@@ -1,6 +1,7 @@
 import 'package:costeira/core/common/get_list/domain/entities/list_category_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_item_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_subcategory_entity.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/adaptive_selection_modal.dart';
@@ -240,7 +241,7 @@ class _AnimalAddState extends State<AnimalAdd> {
                   ),
                   if (_pageController.requiresSubcategory)
                     _buildDropdown<ListSubcategoryEntity>(
-                      label: 'Subcategoria obrigatoria',
+                      label: 'Fase',
                       value: _pageController.selectedSubcategoryId,
                       items: _pageController.subcategories,
                       itemLabel: (item) => item.nome.trim(),
@@ -276,11 +277,12 @@ class _AnimalAddState extends State<AnimalAdd> {
                     isLoading: _pageController.isLoading,
                     errorMessage: _pageController.errorMessage,
                   ),
-                  if (_pageController.shouldShowStatusField)
-                    _buildStatusDropdown(
-                      value: _pageController.selectedStatus,
-                      onChanged: _pageController.onStatusChanged,
-                    ),
+                  _buildStatusDropdown(
+                    value: _pageController.selectedStatus,
+                    options: _pageController.condicaoOpcoes,
+                    hasFase: _pageController.selectedSubcategoryId != null,
+                    onChanged: _pageController.onStatusChanged,
+                  ),
                   _buildTextField(
                     controller: _pageController.obsController,
                     label: 'Observações gerais',
@@ -468,10 +470,16 @@ class _AnimalAddState extends State<AnimalAdd> {
 
   Widget _buildStatusDropdown({
     required String? value,
+    required List<String> options,
+    required bool hasFase,
     required void Function(String? value) onChanged,
   }) {
-    final effectiveValue =
-        AnimalAddPageController.animalStatuses.contains(value) ? value : null;
+    final effectiveValue = options.contains(value) ? value : null;
+    final placeholder = options.isNotEmpty
+        ? 'Selecione o status'
+        : hasFase
+        ? 'Sem status para esta fase'
+        : 'Selecione a fase para ver os status';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,14 +498,16 @@ class _AnimalAddState extends State<AnimalAdd> {
         const SizedBox(height: 6),
         AppSelectOverlay<String>(
           value: effectiveValue,
-          placeholder: 'Selecione o status',
-          options: AnimalAddPageController.animalStatuses
+          placeholder: placeholder,
+          options: options
               .map(
-                (status) =>
-                    AppSelectOption<String>(value: status, label: status),
+                (status) => AppSelectOption<String>(
+                  value: status,
+                  label: AnimalCondicao.rotulo(status) ?? status,
+                ),
               )
               .toList(growable: false),
-          enabled: AnimalAddPageController.animalStatuses.isNotEmpty,
+          enabled: options.isNotEmpty,
           onChanged: onChanged,
         ),
         const SizedBox(height: 18),

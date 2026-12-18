@@ -7,6 +7,8 @@ import 'package:costeira/features/animals/presentation/controllers/list_animal_l
 import 'package:costeira/features/animals/presentation/controllers/list_animals_controller.dart';
 import 'package:costeira/features/animals/presentation/page_controllers/page_action_result.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/morte_entity.dart';
+import 'package:costeira/features/movimentacoes/mortes/domain/entities/causa_morte_entity.dart';
+import 'package:costeira/features/movimentacoes/mortes/infra/data/causas_morte_api.dart';
 import 'package:costeira/features/movimentacoes/mortes/domain/entities/morte_upsert_animal_entity.dart';
 import 'package:costeira/features/movimentacoes/mortes/domain/entities/morte_upsert_entity.dart';
 import 'package:costeira/features/movimentacoes/mortes/presentation/controllers/add_morte_controller.dart';
@@ -61,7 +63,13 @@ class MorteFormPageController extends ChangeNotifier {
   final TextEditingController obsController = TextEditingController();
   final TextEditingController animalFilterController = TextEditingController();
 
+  final CausasMorteApi _causasApi = CausasMorteApi();
+
   MorteEntity? _editingMorte;
+  List<CausaMorteEntity> causas = const [];
+  int? selectedCausaId;
+  bool isLoadingCausas = false;
+  String? causasError;
   List<ListCategoryEntity> _allCategories = const [];
   int idCategoria = 3;
   int? selectedPotreiroId;
@@ -74,6 +82,9 @@ class MorteFormPageController extends ChangeNotifier {
   _MorteFormSnapshot? _initialSnapshot;
 
   bool get isEdit => _editingMorte != null;
+  bool get isMorte => idCategoria == 3;
+  // So exige causa quando a lista carregou (offline nao bloqueia o registro).
+  bool get causaObrigatoria => isMorte && !isEdit && causas.isNotEmpty;
   bool get isLoading =>
       _addController.isLoading ||
       _editController.isLoading ||
@@ -116,10 +127,7 @@ class MorteFormPageController extends ChangeNotifier {
       return all;
     }
     return all
-        .where(
-          (lot) =>
-              lot.appPotreirosId == null || lot.appPotreirosId == potreiroId,
-        )
+        .where((lot) => lot.appPotreirosId == potreiroId)
         .toList(growable: false);
   }
 
@@ -222,6 +230,9 @@ class MorteFormPageController extends ChangeNotifier {
     if (isEdit) {
       return true;
     }
+    if (causaObrigatoria && selectedCausaId == null) {
+      return false;
+    }
     return canShowEscopo && scopedAnimals.isNotEmpty;
   }
 
@@ -230,6 +241,7 @@ class MorteFormPageController extends ChangeNotifier {
     if (morte != null) {
       dataController.text = morte.data;
       obsController.text = morte.obs ?? '';
+      selectedCausaId = morte.appCausasMorteId;
       idCategoria =
           tipos.any((tipo) => tipo.id == morte.appMovimentacoesCategoriasId)
           ? morte.appMovimentacoesCategoriasId
@@ -246,9 +258,34 @@ class MorteFormPageController extends ChangeNotifier {
         _potreirosController.load(),
         _lotsController.load(),
         _loadCategories(),
+        _loadCausas(),
         if (!isEdit) _animalsController.load(brincoOnly: true),
       ]);
     } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _loadCausas() async {
+    isLoadingCausas = true;
+    causasError = null;
+    notifyListeners();
+    try {
+      causas = await _causasApi.listar();
+    } catch (_) {
+      causas = const [];
+      causasError = 'Não foi possível carregar as causas de morte.';
+    } finally {
+      isLoadingCausas = false;
+    }
+  }
+
+  Future<void> reloadCausas() async {
+    await _loadCausas();
+    notifyListeners();
+  }
+
+  void onCausaChanged(int? value) {
+    selectedCausaId = value;
     notifyListeners();
   }
 
@@ -263,8 +300,9 @@ class MorteFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void onPotreiroChanged(int? value) {
+  Future<void> onPotreiroChanged(int? value) async {
     selectedPotreiroId = value;
+    await _lotsController.load(appPotreirosId: value);
     if (selectedLotId != null && !lots.any((lot) => lot.id == selectedLotId)) {
       selectedLotId = null;
     }
@@ -272,8 +310,16 @@ class MorteFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void onLotChanged(int? value) {
+  Future<void> onLotChanged(int? value) async {
     selectedLotId = value;
+    if (value != null) {
+      final lote = _lotsController.lots.where((lot) => lot.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null && potreiroDoLote > 0) {
+        selectedPotreiroId = potreiroDoLote;
+        await _lotsController.load(appPotreirosId: potreiroDoLote);
+      }
+    }
     _pruneParcial();
     notifyListeners();
   }
@@ -351,6 +397,8 @@ class MorteFormPageController extends ChangeNotifier {
     final entity = MorteUpsertEntity(
       id: _editingMorte?.id,
       idCategoria: idCategoria,
+      appCausasMorteId: isMorte ? selectedCausaId : null,
+      appPotreirosId: isMorte && !isEdit ? selectedPotreiroId : null,
       data: dataController.text.trim(),
       obs: _emptyToNull(obsController.text),
       animais: isEdit
@@ -405,6 +453,12 @@ class MorteFormPageController extends ChangeNotifier {
       return const PageActionResult(
         isSuccess: false,
         message: 'Selecione o piquete e o lote.',
+      );
+    }
+    if (causaObrigatoria && selectedCausaId == null) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Selecione a causa da morte.',
       );
     }
     if (!isEdit && scopedAnimals.isEmpty) {
@@ -487,6 +541,7 @@ class MorteFormPageController extends ChangeNotifier {
       idCategoria: idCategoria,
       data: dataController.text.trim(),
       obs: _emptyToNull(obsController.text),
+      causaId: selectedCausaId,
     );
   }
 
@@ -510,11 +565,13 @@ class _MorteFormSnapshot {
     required this.idCategoria,
     required this.data,
     required this.obs,
+    this.causaId,
   });
 
   final int idCategoria;
   final String data;
   final String? obs;
+  final int? causaId;
 
   @override
   bool operator ==(Object other) {
@@ -522,9 +579,10 @@ class _MorteFormSnapshot {
         other is _MorteFormSnapshot &&
             other.idCategoria == idCategoria &&
             other.data == data &&
-            other.obs == obs;
+            other.obs == obs &&
+            other.causaId == causaId;
   }
 
   @override
-  int get hashCode => Object.hash(idCategoria, data, obs);
+  int get hashCode => Object.hash(idCategoria, data, obs, causaId);
 }

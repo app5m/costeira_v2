@@ -23,6 +23,8 @@ class CompraChartsResponseModel extends CompraChartsEntity {
     required super.totalComprado,
     required super.kgTotais,
     required super.precoMedio,
+    required super.precoMedioKg,
+    required super.precoMedioCabeca,
     required super.totalCabecas,
     required super.valorTotalMesAMes,
   });
@@ -43,6 +45,12 @@ class CompraChartsResponseModel extends CompraChartsEntity {
       totalComprado: compras['total_comprado']?.toString().trim() ?? 'R\$ 0,00',
       kgTotais: _chartDouble(compras['kg_totais']),
       precoMedio: compras['preco_medio']?.toString().trim() ?? 'R\$ 0,00',
+      precoMedioKg:
+          compras['preco_medio_kg']?.toString().trim() ?? 'R\$ 0,00',
+      precoMedioCabeca:
+          compras['preco_medio_cabeca']?.toString().trim() ??
+          compras['preco_medio']?.toString().trim() ??
+          'R\$ 0,00',
       totalCabecas:
           int.tryParse(compras['total_cabecas']?.toString() ?? '') ?? 0,
       valorTotalMesAMes: monthly,

@@ -1,6 +1,7 @@
 import 'package:costeira/core/storage/sub_usuario_nome.dart';
 import 'package:costeira/features/movimentacoes/infra/models/venda_animal_model.dart';
 import 'package:costeira/features/movimentacoes/infra/models/venda_destino_model.dart';
+import 'package:costeira/features/movimentacoes/infra/models/venda_gmd_model.dart';
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_entity.dart';
 
 class VendaModel extends VendaEntity {
@@ -28,6 +29,7 @@ class VendaModel extends VendaEntity {
     super.animais,
     super.destinos,
     super.subUsuarioNome,
+    super.gmdVenda,
   });
 
   factory VendaModel.fromJson(Map<String, dynamic> json) {
@@ -72,6 +74,7 @@ class VendaModel extends VendaEntity {
       animais: animais,
       destinos: destinos,
       subUsuarioNome: subUsuarioNome(json),
+      gmdVenda: VendaGmdModel.maybeFromJson(json['gmd_venda']),
     );
   }
 

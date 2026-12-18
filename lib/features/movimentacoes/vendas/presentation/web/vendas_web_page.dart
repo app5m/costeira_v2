@@ -8,6 +8,7 @@ import 'package:costeira/features/movimentacoes/presentation/widgets/monthly_bar
 import 'package:costeira/features/movimentacoes/presentation/widgets/movimentacao_date_filter_sheet.dart';
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_animal_entity.dart';
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_entity.dart';
+import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_gmd_entity.dart';
 import 'package:costeira/features/movimentacoes/vendas/presentation/controllers/get_venda_charts_controller.dart';
 import 'package:costeira/features/movimentacoes/vendas/presentation/page_controllers/vendas_list_page_controller.dart';
 import 'package:costeira/features/movimentacoes/vendas/presentation/pages/venda_form_page.dart';
@@ -207,7 +208,8 @@ class _VendasWebPageState extends State<VendasWebPage>
     AppSnackBar.show(
       context: context,
       message: message ?? 'Venda excluida com sucesso.',
-      isError: message != null,
+      isError:
+          message != null && !_listController.ultimaAcaoFoiRevisaoFinanceira,
     );
   }
 
@@ -522,8 +524,15 @@ class _VendasWebPageState extends State<VendasWebPage>
                   SizedBox(
                     width: cardWidth,
                     child: _MetricCard(
-                      title: 'Preço médio',
-                      value: data.precoMedio,
+                      title: 'Preço médio do kg',
+                      value: data.precoMedioKg,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _MetricCard(
+                      title: 'Preço médio da cabeça',
+                      value: data.precoMedioCabeca,
                     ),
                   ),
                   SizedBox(
@@ -931,7 +940,10 @@ class _VendaDetailsWebDialog extends StatelessWidget {
         width: 700,
         maxHeight: 760,
         scrollableBody: false,
-        child: _LinkedAnimalsWebList(animals: venda.animais),
+        child: _LinkedAnimalsWebList(
+          animals: venda.animais,
+          gmd: venda.gmdVenda,
+        ),
       ),
     );
   }
@@ -961,6 +973,10 @@ class _VendaDetailsWebDialog extends StatelessWidget {
           _DetailField(
             label: 'Peso total',
             value: _weight(venda.pesoTotal),
+          ),
+          _DetailField(
+            label: 'GMD',
+            value: formatarGmdKgDia(venda.gmdVenda?.gmdKgDia),
           ),
           _DetailField(label: 'Valor unitário', value: venda.valorUnitario),
           _DetailField(label: 'Valor total', value: venda.valorTotal),
@@ -1009,9 +1025,10 @@ class _VendaDetailsWebDialog extends StatelessWidget {
 }
 
 class _LinkedAnimalsWebList extends StatelessWidget {
-  const _LinkedAnimalsWebList({required this.animals});
+  const _LinkedAnimalsWebList({required this.animals, this.gmd});
 
   final List<VendaAnimalEntity> animals;
+  final VendaGmdEntity? gmd;
 
   @override
   Widget build(BuildContext context) {
@@ -1046,6 +1063,12 @@ class _LinkedAnimalsWebList extends StatelessWidget {
               const SizedBox(height: 10),
               _AnimalInfo(label: 'Categoria', value: animal.categoria?.nome),
               _AnimalInfo(label: 'Peso', value: _weight(animal.pesoTotal)),
+              _AnimalInfo(
+                label: 'GMD',
+                value: formatarGmdKgDia(
+                  gmd?.animal(id: animal.id, brinco: animal.brinco)?.gmdKgDia,
+                ),
+              ),
               _AnimalInfo(label: 'Lote', value: animal.lote?.nome),
               _AnimalInfo(label: 'Potreiro', value: animal.potreiro?.nome),
             ],

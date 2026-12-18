@@ -253,7 +253,12 @@ class _NascimentosState extends State<Nascimentos> with SingleTickerProviderStat
           return _NascimentoCard(
             nascimento: nascimento,
             onOpen: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const DetailNascimento()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DetailNascimento(nascimento: nascimento),
+                ),
+              );
             },
             onEdit: () {
               Navigator.push(

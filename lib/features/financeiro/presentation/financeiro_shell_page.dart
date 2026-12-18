@@ -12,6 +12,7 @@ import 'package:costeira/features/financeiro/presentation/pages/entrada_parceria
 import 'package:costeira/features/financeiro/presentation/pages/investidores_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/lancamento_form_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/lancamentos_page.dart';
+import 'package:costeira/features/financeiro/presentation/pages/pendencias_produtivo_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/relatorio_detalhe_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/venda_parceria_form_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/vendas_parceria_page.dart';
@@ -136,6 +137,7 @@ class FinanceiroShellPage extends StatefulWidget {
 
 enum _Passo {
   abas,
+  pendenciasProdutivo,
   form,
   detalhe,
   baixa,
@@ -339,6 +341,11 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
   }
 
   Widget _miolo({required bool barra}) {
+    if (_passo == _Passo.pendenciasProdutivo) {
+      return PendenciasProdutivoPage(
+        aoVoltar: () => setState(() => _passo = _Passo.abas),
+      );
+    }
     if (_passo == _Passo.form) {
       return LancamentoFormPage(
         item: _editando ? _lancamento : null,
@@ -770,6 +777,8 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
         children: [
           VisaoGeralPage(
             aoVerExtrato: () => _abaIr(2),
+            aoPendenciasProdutivo: () =>
+                setState(() => _passo = _Passo.pendenciasProdutivo),
             aoAbrir: (item) => setState(() {
               _lancamento = item;
               _passo = _Passo.detalhe;

@@ -107,6 +107,7 @@ class _AbigeatosWebPageState extends State<AbigeatosWebPage>
   AbigeatoUpsertEntity _toUpsert(AbigeatoEntity abigeato) {
     return AbigeatoUpsertEntity(
       id: abigeato.id,
+      appPotreirosId: abigeato.appPotreirosId ?? abigeato.potreiro?.id,
       data: abigeato.data,
       obs: abigeato.obs,
     );

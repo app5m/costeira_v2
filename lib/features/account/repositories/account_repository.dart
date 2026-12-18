@@ -11,7 +11,8 @@ import 'package:costeira/features/account/models/profile_sub_user.dart';
 import 'package:dio/dio.dart';
 
 class AccountRepository {
-  AccountRepository({ApiClient? client}) : _client = client ?? ApiClient.instance;
+  AccountRepository({ApiClient? client})
+    : _client = client ?? ApiClient.instance;
 
   final ApiClient _client;
 
@@ -23,9 +24,7 @@ class AccountRepository {
     final map = responseAsMap(response);
     AppLogger.success('PERFIL RAW RESPONSE=$map');
     if (map['id'] == null) {
-      throw ApiException(
-        map['msg']?.toString() ?? 'Perfil nao encontrado.',
-      );
+      throw ApiException(map['msg']?.toString() ?? 'Perfil nao encontrado.');
     }
     final subUser = ProfileSubUser.fromProfile(map);
     AppLogger.info(
@@ -42,8 +41,8 @@ class AccountRepository {
       final grupo = session.isAdmin
           ? session.idGrupo
           : ((profile.idGrupo != null && profile.idGrupo! > 0)
-              ? profile.idGrupo
-              : session.idGrupo);
+                ? profile.idGrupo
+                : session.idGrupo);
       await SessionStorage.saveUserSession(
         session.withSubUser(
           appSubUsersId: subUser.appSubUsersId,
@@ -63,7 +62,10 @@ class AccountRepository {
     return ApiMessage.fromResponse(response);
   }
 
-  Future<ApiMessage> updatePassword({required int id, required String password}) async {
+  Future<ApiMessage> updatePassword({
+    required int id,
+    required String password,
+  }) async {
     final response = await _client.post(
       WSConstantes.updatePassword,
       data: {'id': id, 'password': password, 'token': WSConstantes.token},
@@ -81,7 +83,10 @@ class AccountRepository {
       'token': WSConstantes.token,
     });
 
-    final response = await _client.post(WSConstantes.updateAvatar, formData: formData);
+    final response = await _client.post(
+      WSConstantes.updateAvatar,
+      formData: formData,
+    );
     return ApiMessage.fromResponse(response);
   }
 

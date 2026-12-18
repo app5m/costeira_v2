@@ -13,7 +13,10 @@ import 'package:costeira/features/cadastros/domain/entities/parceiro_entity.dart
 import 'package:costeira/features/cadastros/domain/entities/parceiro_filter_entity.dart';
 import 'package:costeira/features/cadastros/domain/entities/parceiro_kind.dart';
 import 'package:costeira/features/cadastros/domain/usecases/get_parceiros_usecase.dart';
+import 'package:costeira/core/api/api_client.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
+import 'package:costeira/features/financeiro/domain/chave_idempotencia.dart';
+import 'package:costeira/features/financeiro/infra/financeiro_api.dart';
 import 'package:costeira/features/insumos/domain/entities/insumos.dart';
 import 'package:costeira/features/insumos/domain/usecases/get_insumos_usecase.dart';
 import 'package:costeira/features/insumos/domain/usecases/movimentar_estoque_usecase.dart';
@@ -46,7 +49,10 @@ class AddInsumoRegistroController extends ChangeNotifier {
   final GetListUsecase _getListUsecase;
   final GetParceirosUsecase _getParceirosUsecase;
   final ResolveCurrentFarmId _resolveCurrentFarmId;
+  final FinanceiroApi _financeiroApi = FinanceiroApi(ApiClient.instance);
   final bool isSaida;
+  static const _classificacaoCompraInsumoRebanho = 4;
+  static const _categoriaCompraInsumoRebanho = 62;
 
   final dataController = TextEditingController();
   final nomeController = TextEditingController();
@@ -71,6 +77,9 @@ class AddInsumoRegistroController extends ChangeNotifier {
   List<ListItemEntity> _unidades = const [];
   List<ListItemEntity> _motivos = const [];
   List<ParceiroEntity> _fornecedores = const [];
+  bool? _controlaEstoqueInsumos;
+
+  bool get estoqueInsumosAtivo => _controlaEstoqueInsumos ?? true;
 
   bool get isLoading => _isLoading;
   bool get produtoNovo => _produtoNovo;
@@ -200,6 +209,14 @@ class AddInsumoRegistroController extends ChangeNotifier {
         throw ApiException('Selecione uma fazenda antes de registrar.');
       }
 
+      try {
+        final ctx = await _financeiroApi.contextoFinanceiro();
+        final flag = ctx['controla_estoque_insumos'];
+        _controlaEstoqueInsumos = flag is bool ? flag : flag?.toString() == '1';
+      } catch (_) {
+        _controlaEstoqueInsumos ??= true;
+      }
+
       final lists = await _getListUsecase(
         GetListParamsEntity(sexo: 1, userId: _currentUserId),
       );
@@ -306,6 +323,15 @@ class AddInsumoRegistroController extends ChangeNotifier {
     _setLoading(true);
     _errorMessage = null;
     try {
+      if (!estoqueInsumosAtivo) {
+        if (isSaida) {
+          _errorMessage =
+              'Controle de estoque de insumos desativado nesta fazenda.';
+          notifyListeners();
+          return null;
+        }
+        return await _submitLancamentoFinanceiro();
+      }
       if (isSaida) {
         return await _submitBaixa();
       }
@@ -353,6 +379,37 @@ class AddInsumoRegistroController extends ChangeNotifier {
         valorUnitario: _valorApi(),
         fornecedorId: _fornecedorId,
       ),
+    );
+  }
+
+  Future<ApiMessage> _submitLancamentoFinanceiro() async {
+    final qtd = _parseDecimal(qtdController.text)!;
+    final unit =
+        BrazilianCurrency.parse(valorController.text) ??
+        double.tryParse(valorController.text.replaceAll(',', '.')) ??
+        0;
+  final nome = produtoNovo
+        ? nomeController.text.trim()
+        : (produtoSelecionado?.nome ?? 'Insumo');
+    final total = (unit * qtd).toStringAsFixed(2);
+    final data = dataController.text.trim();
+    final descricao = 'Compra de insumo — $nome';
+    await _financeiroApi.adicionarLancamento(
+      {
+        'classificacao_id': _classificacaoCompraInsumoRebanho,
+        'categoria_id': _categoriaCompraInsumoRebanho,
+        'data_competencia': data,
+        'data_vencimento': data,
+        'descricao': descricao,
+        'valor': total,
+      },
+      chave: ChaveIdempotencia.nova('compra-insumo-lanc'),
+      motivo: descricao,
+    );
+    return const ApiMessage(
+      status: '01',
+      message:
+          'Compra registrada como lançamento financeiro (sem entrada de estoque).',
     );
   }
 

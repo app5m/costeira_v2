@@ -122,7 +122,8 @@ class _GraficosVendasState extends State<GraficosVendas> {
                     title: 'kg vendidos',
                     value: '${_formatNumber(data.kgTotais)} kg',
                   ),
-                  _MetricCard(title: 'Preço médio', value: data.precoMedio),
+                  _MetricCard(title: 'Preço médio do kg', value: data.precoMedioKg),
+                  _MetricCard(title: 'Preço médio da cabeça', value: data.precoMedioCabeca),
                   _MetricCard(
                     title: 'Total de cabeças',
                     value: '${data.totalCabecas} cabeças',

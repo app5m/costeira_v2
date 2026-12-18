@@ -5,22 +5,24 @@ class AbortoUpsertEntity {
     this.id,
     this.appUsersId,
     this.appFazendasId,
-    required this.appPotreirosId,
-    required this.appAnimaisLotesId,
+    this.appPotreirosId,
+    this.appAnimaisLotesId,
     required this.data,
-    this.statusDestino = 'vazia',
     this.obs,
+    this.brincoMae,
+    this.quantidadeAbortos,
     this.animais = const [],
   });
 
   final int? id;
   final int? appUsersId;
   final int? appFazendasId;
-  final int appPotreirosId;
-  final int appAnimaisLotesId;
+  final int? appPotreirosId;
+  final int? appAnimaisLotesId;
   final String data;
-  final String statusDestino;
   final String? obs;
+  final String? brincoMae;
+  final int? quantidadeAbortos;
   final List<AbortoUpsertAnimalEntity> animais;
 
   AbortoUpsertEntity copyWith({
@@ -30,8 +32,9 @@ class AbortoUpsertEntity {
     int? appPotreirosId,
     int? appAnimaisLotesId,
     String? data,
-    String? statusDestino,
     String? obs,
+    String? brincoMae,
+    int? quantidadeAbortos,
     List<AbortoUpsertAnimalEntity>? animais,
   }) {
     return AbortoUpsertEntity(
@@ -41,8 +44,9 @@ class AbortoUpsertEntity {
       appPotreirosId: appPotreirosId ?? this.appPotreirosId,
       appAnimaisLotesId: appAnimaisLotesId ?? this.appAnimaisLotesId,
       data: data ?? this.data,
-      statusDestino: statusDestino ?? this.statusDestino,
       obs: obs ?? this.obs,
+      brincoMae: brincoMae ?? this.brincoMae,
+      quantidadeAbortos: quantidadeAbortos ?? this.quantidadeAbortos,
       animais: animais ?? this.animais,
     );
   }

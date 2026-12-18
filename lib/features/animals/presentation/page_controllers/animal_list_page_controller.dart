@@ -1,3 +1,4 @@
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/core/utils/app_logger.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:costeira/features/animals/domain/entities/animals_filter_entity.dart';
@@ -149,6 +150,7 @@ class AnimalListPageController extends ChangeNotifier {
       animal.categoria?.nome.trim(),
       animal.peso != null ? '${animal.peso} kg' : null,
       animal.baseRacial?.nome.trim(),
+      AnimalCondicao.rotulo(animal.condicaoAtual),
     ].whereType<String>().where((item) => item.isNotEmpty).toList();
 
     return parts.isEmpty ? 'Sem detalhes informados' : parts.join(' - ');

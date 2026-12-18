@@ -1,4 +1,5 @@
 import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_entity.dart';
+import 'package:costeira/features/movimentacoes/vendas/domain/entities/venda_gmd_entity.dart';
 import 'package:costeira/features/movimentacoes/vendas/presentation/pages/venda_animais_vinculados_page.dart';
 import 'package:flutter/material.dart';
 
@@ -60,6 +61,10 @@ class DetailVenda extends StatelessWidget {
                     : '${venda.pesoTotal!.toStringAsFixed(2)} kg',
               ),
               _ReadOnlyField(
+                label: 'GMD',
+                value: formatarGmdKgDia(venda.gmdVenda?.gmdKgDia),
+              ),
+              _ReadOnlyField(
                 label: 'Valor unitário',
                 value: venda.valorUnitario?.trim().isNotEmpty == true
                     ? venda.valorUnitario!.trim()
@@ -101,6 +106,7 @@ class DetailVenda extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) => VendaAnimaisVinculadosPage(
                               animais: venda.animais,
+                              gmd: venda.gmdVenda,
                             ),
                           ),
                         );

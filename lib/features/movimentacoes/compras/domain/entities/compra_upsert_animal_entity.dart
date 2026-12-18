@@ -6,6 +6,7 @@ class CompraUpsertAnimalEntity {
     required this.sexo,
     required this.brinco,
     required this.pesoTotal,
+    this.condicaoAtual,
   });
 
   final int appAnimaisCategoriasId;
@@ -15,6 +16,9 @@ class CompraUpsertAnimalEntity {
   final String brinco;
   final String pesoTotal;
 
+  /// Condição atual opcional (`condicao_atual`), ex.: prenhe.
+  final String? condicaoAtual;
+
   CompraUpsertAnimalEntity copyWith({
     int? appAnimaisCategoriasId,
     int? appAnimaisSubcategoriasId,
@@ -22,6 +26,7 @@ class CompraUpsertAnimalEntity {
     int? sexo,
     String? brinco,
     String? pesoTotal,
+    String? condicaoAtual,
   }) {
     return CompraUpsertAnimalEntity(
       appAnimaisCategoriasId:
@@ -32,6 +37,7 @@ class CompraUpsertAnimalEntity {
       sexo: sexo ?? this.sexo,
       brinco: brinco ?? this.brinco,
       pesoTotal: pesoTotal ?? this.pesoTotal,
+      condicaoAtual: condicaoAtual ?? this.condicaoAtual,
     );
   }
 }

@@ -115,7 +115,8 @@ class DetailMorte extends StatelessWidget {
         .toSet()
         .toList(growable: false);
     if (causes.isEmpty) {
-      return null;
+      final geral = morte.causa?.trim();
+      return geral == null || geral.isEmpty ? null : geral;
     }
     if (causes.length == 1) {
       return causes.first;

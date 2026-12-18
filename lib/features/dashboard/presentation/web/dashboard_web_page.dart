@@ -664,6 +664,7 @@ class _DashboardWebPageState extends State<DashboardWebPage> {
                                   const SizedBox(height: 14),
                                 ],
                                 _TasksSummary(
+                                  total: indicators.quantidade,
                                   pending: indicators.pendentes,
                                   overdue: indicators.emAtraso,
                                   urgent: indicators.urgentes,
@@ -1008,6 +1009,7 @@ class _QuickActionCard extends StatelessWidget {
 
 class _TasksSummary extends StatelessWidget {
   const _TasksSummary({
+    required this.total,
     required this.pending,
     required this.overdue,
     required this.urgent,
@@ -1016,6 +1018,7 @@ class _TasksSummary extends StatelessWidget {
     this.onUrgentTap,
   });
 
+  final int total;
   final int pending;
   final int overdue;
   final int urgent;
@@ -1023,7 +1026,9 @@ class _TasksSummary extends StatelessWidget {
   final VoidCallback? onOverdueTap;
   final VoidCallback? onUrgentTap;
 
-  int get _total => pending + overdue + urgent;
+  /// Total real de tarefas (`tarefas.total` da API): cada tarefa conta uma vez,
+  /// mesmo que seja pendente e urgente ao mesmo tempo.
+  int get _total => total;
 
   @override
   Widget build(BuildContext context) {

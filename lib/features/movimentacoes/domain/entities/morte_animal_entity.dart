@@ -50,4 +50,7 @@ class MorteAnimalEntity {
   final MovimentacaoReferenceEntity? baseRacial;
   final MovimentacaoReferenceEntity? lote;
   final MovimentacaoReferenceEntity? potreiro;
+
+  /// API devolve `tipo: "natimorto"` para cria nascida morta.
+  bool get isNatimorto => tipo.trim().toLowerCase() == 'natimorto';
 }

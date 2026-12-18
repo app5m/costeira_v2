@@ -129,10 +129,11 @@ class _MorteFormPageState extends State<MorteFormPage> {
                   _buildParcial(),
               ],
             ],
+            if (_pageController.isMorte) _buildCausa(),
             _buildTextField(
               controller: _pageController.obsController,
-              label: 'Causa / observações',
-              hint: 'Ex: Tristeza parasitária, causa desconhecida...',
+              label: 'Observações',
+              hint: 'Ex: Tristeza parasitária, detalhes da ocorrência...',
               maxLines: 3,
             ),
             if (_pageController.isEdit) _buildLinkedAnimals(),
@@ -289,6 +290,39 @@ class _MorteFormPageState extends State<MorteFormPage> {
             ],
           ),
         const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildCausa() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSelect<int>(
+          label: 'Causa da morte',
+          value: _pageController.selectedCausaId,
+          placeholder: _pageController.isLoadingCausas
+              ? 'Carregando causas...'
+              : 'Selecionar causa',
+          options: _pageController.causas
+              .map(
+                (item) =>
+                    AppSelectOption<int>(value: item.id, label: item.nome),
+              )
+              .toList(growable: false),
+          onChanged: _pageController.onCausaChanged,
+        ),
+        if (_pageController.causasError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: GestureDetector(
+              onTap: _pageController.reloadCausas,
+              child: Text(
+                '${_pageController.causasError} Toque para tentar de novo.',
+                style: const TextStyle(color: Colors.red, fontSize: 12),
+              ),
+            ),
+          ),
       ],
     );
   }

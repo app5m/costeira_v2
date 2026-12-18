@@ -1,3 +1,4 @@
+import 'package:costeira/features/movimentacoes/compras/domain/compra_valor_quilo.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/pages/compra_animais_lista_page.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/compra_entity.dart';
 import 'package:costeira/theme/colors.dart';
@@ -49,6 +50,11 @@ class DetailCompra extends StatelessWidget {
                 value: compra.tipoCompra == 'kg' ? 'KG' : 'Por cabeça',
               ),
               _InfoField(label: 'Valor unitário', value: compra.valorUnitario),
+              if (valorPorQuiloDaCompra(compra) != null)
+                _InfoField(
+                  label: 'Valor por quilo',
+                  value: valorPorQuiloDaCompra(compra),
+                ),
               _InfoField(label: 'Fornecedor', value: compra.fornecedor),
               _InfoField(label: 'Município', value: compra.municipio),
               _InfoField(label: 'Observações', value: compra.obs),

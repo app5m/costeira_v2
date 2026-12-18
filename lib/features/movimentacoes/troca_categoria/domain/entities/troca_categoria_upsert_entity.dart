@@ -6,10 +6,13 @@ class TrocaCategoriaUpsertEntity {
     this.appUsersId,
     this.appFazendasId,
     required this.data,
-    required this.catgDestino,
-    required this.appPotreirosId,
-    required this.appAnimaisLotesId,
+    this.catgDestino,
+    this.appAnimaisSubcategoriasId,
+    this.condicaoAtual,
+    this.appPotreirosId,
+    this.appAnimaisLotesId,
     this.obs,
+    this.animaisIds = const [],
     this.animais = const [],
   });
 
@@ -17,10 +20,17 @@ class TrocaCategoriaUpsertEntity {
   final int? appUsersId;
   final int? appFazendasId;
   final String data;
-  final int catgDestino;
-  final int appPotreirosId;
-  final int appAnimaisLotesId;
+  final int? catgDestino;
+  final int? appAnimaisSubcategoriasId;
+  final String? condicaoAtual;
+  final int? appPotreirosId;
+  final int? appAnimaisLotesId;
   final String? obs;
+
+  /// IDs para o contrato novo (`animais: [1,2]`).
+  final List<int> animaisIds;
+
+  /// Mantido para cache offline legado.
   final List<TrocaCategoriaUpsertAnimalEntity> animais;
 
   TrocaCategoriaUpsertEntity copyWith({
@@ -29,9 +39,12 @@ class TrocaCategoriaUpsertEntity {
     int? appFazendasId,
     String? data,
     int? catgDestino,
+    int? appAnimaisSubcategoriasId,
+    String? condicaoAtual,
     int? appPotreirosId,
     int? appAnimaisLotesId,
     String? obs,
+    List<int>? animaisIds,
     List<TrocaCategoriaUpsertAnimalEntity>? animais,
   }) {
     return TrocaCategoriaUpsertEntity(
@@ -40,9 +53,13 @@ class TrocaCategoriaUpsertEntity {
       appFazendasId: appFazendasId ?? this.appFazendasId,
       data: data ?? this.data,
       catgDestino: catgDestino ?? this.catgDestino,
+      appAnimaisSubcategoriasId:
+          appAnimaisSubcategoriasId ?? this.appAnimaisSubcategoriasId,
+      condicaoAtual: condicaoAtual ?? this.condicaoAtual,
       appPotreirosId: appPotreirosId ?? this.appPotreirosId,
       appAnimaisLotesId: appAnimaisLotesId ?? this.appAnimaisLotesId,
       obs: obs ?? this.obs,
+      animaisIds: animaisIds ?? this.animaisIds,
       animais: animais ?? this.animais,
     );
   }

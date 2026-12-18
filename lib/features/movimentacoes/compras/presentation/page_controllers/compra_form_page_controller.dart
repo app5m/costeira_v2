@@ -1,3 +1,6 @@
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
+import 'package:costeira/core/api/api_client.dart';
+import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_category_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_item_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/list_subcategory_entity.dart';
@@ -15,10 +18,16 @@ import 'package:costeira/features/cadastros/domain/entities/parceiro_upsert_enti
 import 'package:costeira/features/cadastros/domain/usecases/create_parceiro_usecase.dart';
 import 'package:costeira/features/cadastros/domain/usecases/get_parceiros_usecase.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
+import 'package:costeira/features/financeiro/domain/chave_idempotencia.dart';
+import 'package:costeira/features/financeiro/domain/financeiro_mock.dart';
+import 'package:costeira/features/financeiro/infra/financeiro_api.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_filter_entity.dart';
 import 'package:costeira/features/fazendas/domain/usecases/get_fazendas_usecase.dart';
+import 'package:costeira/features/movimentacoes/compras/domain/compra_valor_quilo.dart';
 import 'package:costeira/features/movimentacoes/compras/domain/entities/compra_upsert_animal_entity.dart';
 import 'package:costeira/features/movimentacoes/compras/domain/entities/compra_upsert_entity.dart';
+import 'package:costeira/features/movimentacoes/compras/domain/entities/compra_upsert_parcela_entity.dart';
+import 'package:costeira/features/movimentacoes/compras/infra/models/compra_upsert_request_model.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/controllers/add_compra_controller.dart';
 import 'package:costeira/features/movimentacoes/compras/presentation/controllers/edit_compra_controller.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/compra_entity.dart';
@@ -28,13 +37,34 @@ import 'package:flutter/material.dart';
 
 enum CompraFornecedorMode { existente, novo }
 
+enum CompraPagamentoTipo { aVista, aPrazo }
+
+enum CompraPagamentoPrazoModo { vencimentoUnico, parcelas }
+
+class CompraParcelaRow {
+  CompraParcelaRow({String data = '', String valor = ''})
+    : dataController = TextEditingController(text: data),
+      valorController = TextEditingController(text: valor);
+
+  final TextEditingController dataController;
+  final TextEditingController valorController;
+
+  void dispose() {
+    dataController.dispose();
+    valorController.dispose();
+  }
+}
+
 class CompraAnimalRow {
-  CompraAnimalRow({required String brinco, required String peso})
+  CompraAnimalRow({required String brinco, required String peso, this.condicao})
     : brincoController = TextEditingController(text: brinco),
       pesoController = TextEditingController(text: peso);
 
   final TextEditingController brincoController;
   final TextEditingController pesoController;
+
+  /// Condição atual opcional do animal (`condicao_atual`).
+  String? condicao;
 
   void dispose() {
     brincoController.dispose();
@@ -64,12 +94,13 @@ class CompraFormPageController extends ChangeNotifier {
     valorComissaoController.addListener(notifyListeners);
     obsController.addListener(notifyListeners);
     quantidadeController.addListener(_onQuantidadeChanged);
-    loteQtdController.addListener(_onLotePesoChanged);
-    lotePesoTotalController.addListener(_onLotePesoChanged);
-    lotePesoMedioController.addListener(notifyListeners);
+    loteQtdController.addListener(_onLoteQtdChanged);
+    lotePesoTotalController.addListener(_onLotePesoTotalChanged);
+    lotePesoMedioController.addListener(_onLotePesoMedioChanged);
     novoNomeController.addListener(notifyListeners);
     novoDocumentoController.addListener(notifyListeners);
     novoContatoController.addListener(notifyListeners);
+    vencimentoPrazoController.addListener(notifyListeners);
   }
 
   static const List<String> tiposCompra = ['kg', 'cabeça'];
@@ -112,13 +143,34 @@ class CompraFormPageController extends ChangeNotifier {
   int? selectedSexo;
   int? selectedAnimalCategoryId;
   int? selectedAnimalSubcategoryId;
+
+  /// Status (`condicao_atual`) opcional aplicado aos animais individuais.
+  String? selectedAnimalCondicao;
   int? selectedAnimalBaseRacialId;
+  final FinanceiroApi _financeiroApi = FinanceiroApi(ApiClient.instance);
+
+  /// Animais de terceiro (investidor) entram via contrato de parceria.
+  bool isTerceiro = false;
+  List<({int id, String nome})> investidores = const [];
+  List<ParceriaFin> contratos = const [];
+  int? selectedInvestidorId;
+  int? selectedParceriaId;
+  bool isLoadingInvestidores = false;
+  bool isCreatingEntradaTerceiro = false;
+  bool isLoadingContratos = false;
+  String? terceiroError;
   bool isLoadingFarms = false;
   bool isLoadingFornecedores = false;
   bool isCreatingFornecedor = false;
   String? farmsError;
   String? fornecedoresError;
   final List<CompraAnimalRow> animalRows = [];
+  final List<CompraParcelaRow> parcelaRows = [];
+  CompraPagamentoTipo pagamentoTipo = CompraPagamentoTipo.aVista;
+  CompraPagamentoPrazoModo pagamentoPrazoModo =
+      CompraPagamentoPrazoModo.vencimentoUnico;
+  final TextEditingController vencimentoPrazoController =
+      TextEditingController();
   int _listLoadRequest = 0;
   bool _syncingQuantidade = false;
   bool _syncingLoteMedio = false;
@@ -133,7 +185,10 @@ class CompraFormPageController extends ChangeNotifier {
       _potreirosController.isLoading ||
       isLoadingFarms ||
       isLoadingFornecedores ||
-      isCreatingFornecedor;
+      isCreatingFornecedor ||
+      isLoadingInvestidores ||
+      isLoadingContratos ||
+      isCreatingEntradaTerceiro;
   String? get errorMessage =>
       farmsError ??
       fornecedoresError ??
@@ -150,10 +205,7 @@ class CompraFormPageController extends ChangeNotifier {
       return const [];
     }
     return all
-        .where(
-          (lot) =>
-              lot.appPotreirosId == null || lot.appPotreirosId == potreiroId,
-        )
+        .where((lot) => lot.appPotreirosId == potreiroId)
         .toList(growable: false);
   }
 
@@ -169,6 +221,10 @@ class CompraFormPageController extends ChangeNotifier {
             sexo: selectedSexo ?? 1,
             brinco: row.brincoController.text.trim(),
             pesoTotal: row.pesoController.text.trim(),
+            condicaoAtual: AnimalCondicao.normalizar(
+              hasAnimalSubcategories ? selectedAnimalSubcategoryId : null,
+              row.condicao ?? selectedAnimalCondicao,
+            ),
           ),
         )
         .toList(growable: false);
@@ -197,6 +253,9 @@ class CompraFormPageController extends ChangeNotifier {
   }
 
   bool get hasAnimalSubcategories => animalSubcategories.isNotEmpty;
+  List<String> get animalCondicaoOpcoes => hasAnimalSubcategories
+      ? AnimalCondicao.opcoes(selectedAnimalSubcategoryId)
+      : const [];
   bool get shouldShowAnimalSubcategory => hasAnimalSubcategories;
   int get selectedAnimalSexo => selectedSexo ?? 1;
   bool get isIndividual => tipoCadastro == tipoCadastroIndividual;
@@ -242,6 +301,14 @@ class CompraFormPageController extends ChangeNotifier {
     return selectedLot?.nome ?? _editingCompra?.lote?.nome ?? 'Selecionar lote';
   }
 
+  /// Compra por cabeça: valor por cabeça ÷ peso médio.
+  bool get showValorPorQuilo => selectedTipoCompra != 'kg';
+
+  String get valorPorQuiloTexto => formatarValorPorQuilo(
+    valor: BrazilianCurrency.parse(valorUnitarioController.text),
+    peso: summary.pesoMedio,
+  );
+
   String get valorUnitarioLabel => selectedTipoCompra == 'kg'
       ? 'Valor por kg (R\$)'
       : 'Valor por cabeça (R\$)';
@@ -252,6 +319,9 @@ class CompraFormPageController extends ChangeNotifier {
       _currentSnapshot() != _initialSnapshot;
 
   bool get isFormValid {
+    if (isTerceiro && !isEdit) {
+      return _isTerceiroValid;
+    }
     if (selectedFarmId == null ||
         selectedPotreiroId == null ||
         selectedLotId == null ||
@@ -292,6 +362,36 @@ class CompraFormPageController extends ChangeNotifier {
         lotePesoMedioController.text.trim().isNotEmpty;
   }
 
+  ParceriaFin? get selectedParceria {
+    final id = selectedParceriaId;
+    if (id == null) {
+      return null;
+    }
+    for (final item in contratos) {
+      if (item.id == id) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  bool get isTerceiroComplete =>
+      selectedInvestidorId != null && selectedParceriaId != null;
+
+  bool get _isTerceiroValid =>
+      selectedFarmId != null &&
+      dataController.text.trim().isNotEmpty &&
+      selectedSexo != null &&
+      selectedAnimalCategoryId != null &&
+      (!hasAnimalSubcategories || selectedAnimalSubcategoryId != null) &&
+      isTerceiroComplete &&
+      animalRows.isNotEmpty &&
+      animalRows.every(
+        (row) =>
+            row.brincoController.text.trim().isNotEmpty &&
+            row.pesoController.text.trim().isNotEmpty,
+      );
+
   bool get isIdentificacaoComplete {
     if (isEdit) {
       return dataController.text.trim().isNotEmpty;
@@ -321,7 +421,54 @@ class CompraFormPageController extends ChangeNotifier {
       (BrazilianCurrency.parse(valorUnitarioController.text) ?? 0) > 0 &&
       (isEdit || selectedTipoCompra != null);
 
+  bool get showPagamentoSection => !isEdit && !isTerceiro;
+
+  String get vencimentoAVistaLabel => dataController.text.trim();
+
+  double get valorTotalCompra => _valorTotalCompra();
+
+  double get parcelasInformadasTotal => parcelaRows.fold<double>(0, (sum, row) {
+    return sum + (BrazilianCurrency.parse(row.valorController.text) ?? 0);
+  });
+
+  bool get parcelasBatemComTotal {
+    if (pagamentoTipo != CompraPagamentoTipo.aPrazo ||
+        pagamentoPrazoModo != CompraPagamentoPrazoModo.parcelas) {
+      return true;
+    }
+    final total = valorTotalCompra;
+    if (total <= 0) {
+      return false;
+    }
+    return (parcelasInformadasTotal - total).abs() < 0.01;
+  }
+
+  bool get isPagamentoComplete {
+    if (!showPagamentoSection) {
+      return true;
+    }
+    if (pagamentoTipo == CompraPagamentoTipo.aVista) {
+      return dataController.text.trim().isNotEmpty;
+    }
+    if (pagamentoPrazoModo == CompraPagamentoPrazoModo.vencimentoUnico) {
+      return vencimentoPrazoController.text.trim().isNotEmpty;
+    }
+    if (parcelaRows.isEmpty) {
+      return false;
+    }
+    for (final row in parcelaRows) {
+      if (row.dataController.text.trim().isEmpty ||
+          (BrazilianCurrency.parse(row.valorController.text) ?? 0) <= 0) {
+        return false;
+      }
+    }
+    return parcelasBatemComTotal;
+  }
+
   bool get isCadastroComplete {
+    if (isTerceiro && !isTerceiroComplete) {
+      return false;
+    }
     if (isIndividual) {
       return animalRows.isNotEmpty &&
           animalRows.every(
@@ -427,6 +574,7 @@ class CompraFormPageController extends ChangeNotifier {
         );
       } else {
         tipoCadastro = tipoCadastroLote;
+        _syncingLoteMedio = true;
         loteQtdController.text = '${compra.qtdAnimais}';
         if (compra.pesoTotal != null) {
           lotePesoTotalController.text = compra.pesoTotal!.toStringAsFixed(2);
@@ -434,6 +582,7 @@ class CompraFormPageController extends ChangeNotifier {
         if (compra.pesoMedio != null) {
           lotePesoMedioController.text = compra.pesoMedio!.toStringAsFixed(2);
         }
+        _syncingLoteMedio = false;
       }
     } else {
       final now = DateTime.now();
@@ -461,10 +610,13 @@ class CompraFormPageController extends ChangeNotifier {
     }
   }
 
-  Future<void> reloadLots() => _lotsController.load();
+  Future<void> reloadLots({int? appPotreirosId}) => _lotsController.load(
+        appFazendasId: selectedFarmId,
+        appPotreirosId: appPotreirosId ?? selectedPotreiroId,
+      );
   Future<void> reloadPotreiros() => _potreirosController.load();
 
-  void selectNewestPotreiro() {
+  Future<void> selectNewestPotreiro() async {
     if (potreiros.isEmpty) {
       return;
     }
@@ -475,6 +627,7 @@ class CompraFormPageController extends ChangeNotifier {
       }
     }
     selectedPotreiroId = newest.id;
+    await reloadLots(appPotreirosId: newest.id);
     if (selectedLotId != null && !lots.any((lot) => lot.id == selectedLotId)) {
       selectedLotId = null;
     }
@@ -506,16 +659,25 @@ class CompraFormPageController extends ChangeNotifier {
     _loadFornecedores();
   }
 
-  void onPotreiroChanged(int? value) {
+  Future<void> onPotreiroChanged(int? value) async {
     selectedPotreiroId = value;
+    await reloadLots(appPotreirosId: value);
     if (selectedLotId != null && !lots.any((lot) => lot.id == selectedLotId)) {
       selectedLotId = null;
     }
     notifyListeners();
   }
 
-  void onLotChanged(int? value) {
+  Future<void> onLotChanged(int? value) async {
     selectedLotId = value;
+    if (value != null) {
+      final lote = _lotsController.lots.where((lot) => lot.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null && potreiroDoLote > 0) {
+        selectedPotreiroId = potreiroDoLote;
+        await reloadLots(appPotreirosId: potreiroDoLote);
+      }
+    }
     notifyListeners();
   }
 
@@ -539,11 +701,59 @@ class CompraFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void onPagamentoTipoChanged(CompraPagamentoTipo tipo) {
+    pagamentoTipo = tipo;
+    if (tipo == CompraPagamentoTipo.aPrazo &&
+        pagamentoPrazoModo == CompraPagamentoPrazoModo.parcelas &&
+        parcelaRows.isEmpty) {
+      _ensureParcelaRows(minRows: 2);
+    }
+    notifyListeners();
+  }
+
+  void onPagamentoPrazoModoChanged(CompraPagamentoPrazoModo modo) {
+    pagamentoPrazoModo = modo;
+    if (modo == CompraPagamentoPrazoModo.parcelas && parcelaRows.isEmpty) {
+      _ensureParcelaRows(minRows: 2);
+    }
+    notifyListeners();
+  }
+
+  void addParcelaRow() {
+    _addParcelaRow(CompraParcelaRow());
+    notifyListeners();
+  }
+
+  void removeParcelaRow(int index) {
+    if (index < 0 || index >= parcelaRows.length) {
+      return;
+    }
+    if (parcelaRows.length <= 1) {
+      return;
+    }
+    parcelaRows.removeAt(index).dispose();
+    notifyListeners();
+  }
+
+  void setVencimentoPrazo(String formattedDate) {
+    vencimentoPrazoController.text = formattedDate;
+    notifyListeners();
+  }
+
+  void setParcelaData(int index, String formattedDate) {
+    if (index < 0 || index >= parcelaRows.length) {
+      return;
+    }
+    parcelaRows[index].dataController.text = formattedDate;
+    notifyListeners();
+  }
+
   Future<void> onAnimalSexoChanged(int value) async {
     final request = ++_listLoadRequest;
     selectedSexo = value;
     selectedAnimalCategoryId = null;
     selectedAnimalSubcategoryId = null;
+    selectedAnimalCondicao = null;
     selectedAnimalBaseRacialId = null;
     _getListController.clear();
     notifyListeners();
@@ -559,11 +769,221 @@ class CompraFormPageController extends ChangeNotifier {
   void onAnimalCategoryChanged(int? value) {
     selectedAnimalCategoryId = value;
     selectedAnimalSubcategoryId = null;
+    selectedAnimalCondicao = null;
     notifyListeners();
   }
 
   void onAnimalSubcategoryChanged(int? value) {
     selectedAnimalSubcategoryId = hasAnimalSubcategories ? value : null;
+    selectedAnimalCondicao = AnimalCondicao.normalizar(
+      selectedAnimalSubcategoryId,
+      selectedAnimalCondicao,
+    );
+    notifyListeners();
+  }
+
+  Future<void> onOrigemChanged({required bool terceiro}) async {
+    if (isTerceiro == terceiro) {
+      return;
+    }
+    isTerceiro = terceiro;
+    terceiroError = null;
+    if (terceiro) {
+      tipoCadastro = tipoCadastroIndividual;
+      selectedAnimalCondicao = null;
+    } else {
+      selectedInvestidorId = null;
+      selectedParceriaId = null;
+      contratos = const [];
+    }
+    notifyListeners();
+    if (terceiro && investidores.isEmpty) {
+      await _loadInvestidores();
+    }
+  }
+
+  Future<void> _loadInvestidores() async {
+    isLoadingInvestidores = true;
+    terceiroError = null;
+    notifyListeners();
+    try {
+      final lista = await _financeiroApi.investidores();
+      investidores =
+          [
+            for (final item in lista)
+              (
+                id: int.tryParse(item['id'].toString()) ?? 0,
+                nome: item['nome']?.toString().trim() ?? '',
+              ),
+          ].where((item) => item.id > 0).toList(growable: false)..sort(
+            (a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()),
+          );
+    } on ApiException catch (error) {
+      terceiroError = error.message;
+    } catch (_) {
+      terceiroError = 'Não foi possível carregar os investidores.';
+    } finally {
+      isLoadingInvestidores = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> onInvestidorChanged(int? value) async {
+    selectedInvestidorId = value;
+    selectedParceriaId = null;
+    contratos = const [];
+    terceiroError = null;
+    notifyListeners();
+    if (value == null) {
+      return;
+    }
+    isLoadingContratos = true;
+    notifyListeners();
+    try {
+      final lista = await _financeiroApi.parcerias(investidorId: value);
+      contratos = [for (final item in lista) ParceriaFin.de(item)]
+          .where((item) => item.ativo && !item.periodoVencido)
+          .toList(growable: false);
+      if (selectedInvestidorId != value) {
+        return;
+      }
+      if (contratos.isEmpty) {
+        terceiroError = 'Este investidor não tem contrato ativo.';
+      } else if (contratos.length == 1) {
+        selectedParceriaId = contratos.first.id;
+      }
+    } on ApiException catch (error) {
+      terceiroError = error.message;
+    } catch (_) {
+      terceiroError = 'Não foi possível carregar os contratos.';
+    } finally {
+      isLoadingContratos = false;
+      notifyListeners();
+    }
+  }
+
+  void onParceriaChanged(int? value) {
+    selectedParceriaId = value;
+    notifyListeners();
+  }
+
+  String _peso6(String valor) {
+    final numero = double.tryParse(valor.trim().replaceAll(',', '.'));
+    if (numero == null || numero <= 0) {
+      throw ApiException('Informe o peso de entrada de cada animal.');
+    }
+    return numero.toStringAsFixed(6);
+  }
+
+  PageActionResult? _validateTerceiro() {
+    if (selectedSexo == null || selectedAnimalCategoryId == null) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Selecione sexo e categoria.',
+      );
+    }
+    if (hasAnimalSubcategories && selectedAnimalSubcategoryId == null) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Selecione a fase do animal.',
+      );
+    }
+    final parceria = selectedParceria;
+    if (selectedInvestidorId == null || parceria == null) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Selecione o investidor e o contrato de parceria.',
+      );
+    }
+    final data = parseDataParceria(dataController.text);
+    if (data == null) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Informe a data de entrada.',
+      );
+    }
+    final inicio = parseDataParceria(parceria.dataInicio);
+    final fim = parseDataParceria(parceria.dataFim);
+    if ((inicio != null && data.isBefore(inicio)) ||
+        (fim != null && data.isAfter(fim))) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Entrada fora da vigência do contrato.',
+      );
+    }
+    if (animalRows.isEmpty) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Informe a quantidade de animais.',
+      );
+    }
+    if (animalRows.length > 100) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'No máximo 100 animais por entrada.',
+      );
+    }
+    for (var i = 0; i < animalRows.length; i++) {
+      if (animalRows[i].brincoController.text.trim().isEmpty ||
+          animalRows[i].pesoController.text.trim().isEmpty) {
+        return PageActionResult(
+          isSuccess: false,
+          message: 'Preencha brinco e peso da linha ${i + 1}.',
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<PageActionResult> _submitTerceiro() async {
+    final validation = _validateTerceiro();
+    if (validation != null) {
+      return validation;
+    }
+    isCreatingEntradaTerceiro = true;
+    notifyListeners();
+    try {
+      final animaisApi = <Map<String, dynamic>>[
+        for (final row in animalRows)
+          {
+            'brinco': row.brincoController.text.trim(),
+            'categoria_animal_id': selectedAnimalCategoryId,
+            'fase_animal_id': hasAnimalSubcategories
+                ? selectedAnimalSubcategoryId
+                : null,
+            'sexo': selectedSexo,
+            'peso_entrada_kg': _peso6(row.pesoController.text),
+          }..removeWhere((_, value) => value == null),
+      ];
+      await _financeiroApi.adicionarEntradaParceria(
+        parceriaId: selectedParceriaId!,
+        data: dataController.text.trim(),
+        animais: animaisApi,
+        motivo: 'Entrada de animais na parceria',
+        chave: ChaveIdempotencia.nova('entrada'),
+      );
+      return const PageActionResult(
+        isSuccess: true,
+        message: 'Entrada de animais do investidor registrada.',
+      );
+    } on ApiException catch (error) {
+      return PageActionResult(isSuccess: false, message: error.message);
+    } catch (_) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Não foi possível registrar a entrada do investidor.',
+      );
+    } finally {
+      isCreatingEntradaTerceiro = false;
+      notifyListeners();
+    }
+  }
+
+  void onAnimalCondicaoChanged(String? value) {
+    selectedAnimalCondicao = AnimalCondicao.normalizar(
+      selectedAnimalSubcategoryId,
+      value,
+    );
     notifyListeners();
   }
 
@@ -606,6 +1026,7 @@ class CompraFormPageController extends ChangeNotifier {
       CompraAnimalRow(
         brinco: animal.brinco.trim(),
         peso: animal.pesoTotal.trim(),
+        condicao: animal.condicaoAtual,
       ),
     );
     _syncingQuantidade = true;
@@ -624,6 +1045,7 @@ class CompraFormPageController extends ChangeNotifier {
     }
     animalRows[index].brincoController.text = animal.brinco;
     animalRows[index].pesoController.text = animal.pesoTotal;
+    animalRows[index].condicao = animal.condicaoAtual;
     notifyListeners();
   }
 
@@ -674,6 +1096,9 @@ class CompraFormPageController extends ChangeNotifier {
   }
 
   Future<PageActionResult> submit() async {
+    if (isTerceiro && !isEdit) {
+      return _submitTerceiro();
+    }
     final validation = _validateForm();
     if (validation != null) {
       return validation;
@@ -688,6 +1113,7 @@ class CompraFormPageController extends ChangeNotifier {
         );
       }
 
+      final pagamento = _pagamentoPayload();
       final entity = isEdit
           ? CompraUpsertEntity(
               id: _editingCompra?.id,
@@ -747,6 +1173,9 @@ class CompraFormPageController extends ChangeNotifier {
                   ? null
                   : lotePesoMedioController.text.trim(),
               animais: isIndividual ? animais : const [],
+              formaPagamento: pagamento.formaPagamento,
+              dataVencimento: pagamento.dataVencimento,
+              parcelas: pagamento.parcelas,
             );
 
       final result = isEdit
@@ -823,6 +1252,10 @@ class CompraFormPageController extends ChangeNotifier {
     }
     if (isEdit) {
       return null;
+    }
+    final pagamentoValidation = _validatePagamento();
+    if (pagamentoValidation != null) {
+      return pagamentoValidation;
     }
     if (selectedSexo == null) {
       return const PageActionResult(
@@ -1037,17 +1470,57 @@ class CompraFormPageController extends ChangeNotifier {
     _syncAnimalRowCount(count);
   }
 
-  void _onLotePesoChanged() {
-    if (!_syncingLoteMedio && !isIndividual) {
-      final qtd = int.tryParse(loteQtdController.text.trim()) ?? 0;
-      final total = _parseNumber(lotePesoTotalController.text);
-      if (qtd > 0 && total != null) {
-        _syncingLoteMedio = true;
-        lotePesoMedioController.text = (total / qtd).toStringAsFixed(2);
-        _syncingLoteMedio = false;
-      }
+  /// Último peso editado no lote (referência do recálculo).
+  bool _lotePesoRefTotal = true;
+
+  void _onLoteQtdChanged() {
+    _recalcularPesoLote();
+    notifyListeners();
+  }
+
+  void _onLotePesoTotalChanged() {
+    if (!_syncingLoteMedio) {
+      _lotePesoRefTotal = true;
+      _recalcularPesoLote();
     }
     notifyListeners();
+  }
+
+  void _onLotePesoMedioChanged() {
+    if (!_syncingLoteMedio) {
+      _lotePesoRefTotal = false;
+      _recalcularPesoLote();
+    }
+    notifyListeners();
+  }
+
+  /// Peso total ÷ cabeças = peso médio, e peso médio × cabeças = peso total.
+  /// O campo editado por último é a referência, inclusive quando a
+  /// quantidade de cabeças muda.
+  void _recalcularPesoLote() {
+    if (_syncingLoteMedio || isIndividual) {
+      return;
+    }
+    final qtd = int.tryParse(loteQtdController.text.trim()) ?? 0;
+    if (qtd <= 0) {
+      return;
+    }
+    _syncingLoteMedio = true;
+    try {
+      if (_lotePesoRefTotal) {
+        final total = _parseNumber(lotePesoTotalController.text);
+        if (total != null) {
+          lotePesoMedioController.text = (total / qtd).toStringAsFixed(2);
+        }
+      } else {
+        final medio = _parseNumber(lotePesoMedioController.text);
+        if (medio != null) {
+          lotePesoTotalController.text = (medio * qtd).toStringAsFixed(2);
+        }
+      }
+    } finally {
+      _syncingLoteMedio = false;
+    }
   }
 
   void _syncAnimalRowCount(int count) {
@@ -1100,6 +1573,147 @@ class CompraFormPageController extends ChangeNotifier {
 
   double? _parseNumber(String value) => BrazilianCurrency.parse(value);
 
+  PageActionResult? _validatePagamento() {
+    if (!showPagamentoSection) {
+      return null;
+    }
+    if (pagamentoTipo == CompraPagamentoTipo.aVista) {
+      if (dataController.text.trim().isEmpty) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Informe a data da compra para o vencimento.',
+        );
+      }
+      return null;
+    }
+    if (pagamentoPrazoModo == CompraPagamentoPrazoModo.vencimentoUnico) {
+      if (vencimentoPrazoController.text.trim().isEmpty) {
+        return const PageActionResult(
+          isSuccess: false,
+          message: 'Informe o vencimento do pagamento.',
+        );
+      }
+      return null;
+    }
+    if (parcelaRows.isEmpty) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Adicione ao menos uma parcela.',
+      );
+    }
+    for (var i = 0; i < parcelaRows.length; i++) {
+      final row = parcelaRows[i];
+      if (row.dataController.text.trim().isEmpty) {
+        return PageActionResult(
+          isSuccess: false,
+          message: 'Informe o vencimento da parcela ${i + 1}.',
+        );
+      }
+      if ((BrazilianCurrency.parse(row.valorController.text) ?? 0) <= 0) {
+        return PageActionResult(
+          isSuccess: false,
+          message: 'Informe o valor da parcela ${i + 1}.',
+        );
+      }
+    }
+    final total = _valorTotalCompra();
+    if (total <= 0) {
+      return const PageActionResult(
+        isSuccess: false,
+        message: 'Informe os valores da compra antes das parcelas.',
+      );
+    }
+    if (!parcelasBatemComTotal) {
+      return PageActionResult(
+        isSuccess: false,
+        message:
+            'A soma das parcelas (${BrazilianCurrency.format(parcelasInformadasTotal)}) deve ser igual ao total da compra (${BrazilianCurrency.format(total)}).',
+      );
+    }
+    return null;
+  }
+
+  ({
+    String? formaPagamento,
+    String? dataVencimento,
+    List<CompraUpsertParcelaEntity> parcelas,
+  }) _pagamentoPayload() {
+    if (!showPagamentoSection) {
+      return (
+        formaPagamento: null,
+        dataVencimento: null,
+        parcelas: const [],
+      );
+    }
+    if (pagamentoTipo == CompraPagamentoTipo.aVista) {
+      return (
+        formaPagamento: compraFormaPagamentoAVista,
+        dataVencimento: dataController.text.trim(),
+        parcelas: const [],
+      );
+    }
+    if (pagamentoPrazoModo == CompraPagamentoPrazoModo.vencimentoUnico) {
+      return (
+        formaPagamento: compraFormaPagamentoBoleto,
+        dataVencimento: vencimentoPrazoController.text.trim(),
+        parcelas: const [],
+      );
+    }
+    final parcelas = parcelaRows
+        .map(
+          (row) => CompraUpsertParcelaEntity(
+            dataVencimento: row.dataController.text.trim(),
+            valor: CompraUpsertRequestModel.parcelaValorFromDisplay(
+              row.valorController.text,
+            ),
+          ),
+        )
+        .where((item) => item.valor.isNotEmpty)
+        .toList(growable: false);
+    return (
+      formaPagamento: compraFormaPagamentoBoleto,
+      dataVencimento: null,
+      parcelas: parcelas,
+    );
+  }
+
+  double _valorTotalCompra() {
+    final unitario = _parseNumber(valorUnitarioController.text) ?? 0;
+    final frete = _parseNumber(valorFreteController.text) ?? 0;
+    final comissao = _parseNumber(valorComissaoController.text) ?? 0;
+    final extras = frete + comissao;
+
+    if (isIndividual) {
+      if (selectedTipoCompra == 'kg') {
+        final peso = animalRows.fold<double>(
+          0,
+          (sum, row) => sum + (_parseNumber(row.pesoController.text) ?? 0),
+        );
+        return peso * unitario + extras;
+      }
+      return animalRows.length * unitario + extras;
+    }
+
+    final qtd = int.tryParse(loteQtdController.text.trim()) ?? 0;
+    if (selectedTipoCompra == 'kg') {
+      final peso = _parseNumber(lotePesoTotalController.text) ?? 0;
+      return peso * unitario + extras;
+    }
+    return qtd * unitario + extras;
+  }
+
+  void _ensureParcelaRows({required int minRows}) {
+    while (parcelaRows.length < minRows) {
+      _addParcelaRow(CompraParcelaRow());
+    }
+  }
+
+  void _addParcelaRow(CompraParcelaRow row) {
+    row.dataController.addListener(notifyListeners);
+    row.valorController.addListener(notifyListeners);
+    parcelaRows.add(row);
+  }
+
   String? _emptyToNull(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
@@ -1124,7 +1738,11 @@ class CompraFormPageController extends ChangeNotifier {
     novoNomeController.dispose();
     novoDocumentoController.dispose();
     novoContatoController.dispose();
+    vencimentoPrazoController.dispose();
     for (final row in animalRows) {
+      row.dispose();
+    }
+    for (final row in parcelaRows) {
       row.dispose();
     }
     super.dispose();

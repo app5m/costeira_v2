@@ -2,6 +2,7 @@ class AnimalUpsertEntity {
   const AnimalUpsertEntity({
     this.id,
     this.appUsersId,
+    this.appFazendasId,
     required this.appAnimaisCategoriasId,
     this.appAnimaisSubcategoriasId,
     this.utBasesRaciaisId,
@@ -11,11 +12,12 @@ class AnimalUpsertEntity {
     this.brinco,
     this.peso,
     this.obs,
-    this.status,
+    this.condicaoAtual,
   });
 
   final int? id;
   final int? appUsersId;
+  final int? appFazendasId;
   final int appAnimaisCategoriasId;
   final int? appAnimaisSubcategoriasId;
   final int? utBasesRaciaisId;
@@ -25,11 +27,14 @@ class AnimalUpsertEntity {
   final String? brinco;
   final String? peso;
   final String? obs;
-  final String? status;
+
+  /// `condicao_atual` da API. `null` limpa a condição na edição.
+  final String? condicaoAtual;
 
   AnimalUpsertEntity copyWith({
     int? id,
     int? appUsersId,
+    int? appFazendasId,
     int? appAnimaisCategoriasId,
     int? appAnimaisSubcategoriasId,
     int? utBasesRaciaisId,
@@ -39,11 +44,13 @@ class AnimalUpsertEntity {
     String? brinco,
     String? peso,
     String? obs,
-    String? status,
+    String? condicaoAtual,
+    bool limparCondicao = false,
   }) {
     return AnimalUpsertEntity(
       id: id ?? this.id,
       appUsersId: appUsersId ?? this.appUsersId,
+      appFazendasId: appFazendasId ?? this.appFazendasId,
       appAnimaisCategoriasId:
           appAnimaisCategoriasId ?? this.appAnimaisCategoriasId,
       appAnimaisSubcategoriasId:
@@ -55,7 +62,7 @@ class AnimalUpsertEntity {
       brinco: brinco ?? this.brinco,
       peso: peso ?? this.peso,
       obs: obs ?? this.obs,
-      status: status ?? this.status,
+      condicaoAtual: limparCondicao ? null : (condicaoAtual ?? this.condicaoAtual),
     );
   }
 }

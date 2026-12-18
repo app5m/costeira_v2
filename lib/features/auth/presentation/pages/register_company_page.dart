@@ -6,6 +6,8 @@ import 'package:costeira/core/components/app_form_field.dart';
 import 'package:costeira/core/components/flow_page_scaffold.dart';
 import 'package:costeira/features/auth/models/register_draft.dart';
 import 'package:costeira/features/auth/repositories/auth_repository.dart';
+import 'package:costeira/features/auth/presentation/widgets/tipo_pessoa_selector.dart';
+import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
@@ -28,6 +30,7 @@ class _RegisterCompanyPageState extends State<RegisterCompanyPage> {
     mask: '##.###.###/####-##',
     filter: {'#': RegExp(r'\d')},
   );
+  int _tipoPessoa = WSConstantes.tipoPessoaJuridica;
   bool _isLookingUpCnpj = false;
   bool _isCnpjApproved = false;
   String? _cnpjMessage;
@@ -48,39 +51,48 @@ class _RegisterCompanyPageState extends State<RegisterCompanyPage> {
   Widget build(BuildContext context) {
     return FlowPageScaffold(
       title: 'Cadastrar',
-      subtitle: 'Informe os dados da empresa para iniciar o cadastro.',
+      subtitle: _isFisica
+          ? 'Informe o tipo de pessoa para iniciar o cadastro.'
+          : 'Informe os dados da empresa para iniciar o cadastro.',
       body: Form(
         key: _formKey,
         onChanged: () => setState(() {}),
         child: Column(
           children: [
-            _buildCnpjField(),
-            const SizedBox(height: 16),
-            AppFormField(
-              label: 'Nome fantasia',
-              hintText: 'Nome fantasia',
-              controller: _nomeFantasiaController,
-              validator: _requiredField,
+            TipoPessoaSelector(
+              value: _tipoPessoa,
+              onChanged: (value) => setState(() => _tipoPessoa = value),
             ),
-            const SizedBox(height: 16),
-            AppFormField(
-              label: 'Razão social',
-              hintText: 'Razão social',
-              controller: _razaoSocialController,
-              validator: _requiredField,
-            ),
-            const SizedBox(height: 16),
-            AppFormField(
-              label: 'Inscrição estadual',
-              hintText: '000.000.000',
-              controller: _inscricaoEstadualController,
-            ),
+            const SizedBox(height: 20),
+            if (!_isFisica) ...[
+              _buildCnpjField(),
+              const SizedBox(height: 16),
+              AppFormField(
+                label: 'Nome fantasia',
+                hintText: 'Nome fantasia',
+                controller: _nomeFantasiaController,
+                validator: _requiredField,
+              ),
+              const SizedBox(height: 16),
+              AppFormField(
+                label: 'Razão social',
+                hintText: 'Razão social',
+                controller: _razaoSocialController,
+                validator: _requiredField,
+              ),
+              const SizedBox(height: 16),
+              AppFormField(
+                label: 'Inscrição estadual',
+                hintText: '000.000.000',
+                controller: _inscricaoEstadualController,
+              ),
+            ],
           ],
         ),
       ),
       footer: PrimaryButton(
         label: 'Avancar',
-        isLoading: _isLookingUpCnpj,
+        isLoading: !_isFisica && _isLookingUpCnpj,
         onPressed: _canSubmit ? _submit : null,
       ),
     );
@@ -88,6 +100,16 @@ class _RegisterCompanyPageState extends State<RegisterCompanyPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_isFisica) {
+      await Modular.to.pushNamed(
+        AppRoutes.registerResponsible,
+        arguments: const RegisterDraft(
+          tipoPessoa: WSConstantes.tipoPessoaFisica,
+        ),
+      );
       return;
     }
 
@@ -267,7 +289,10 @@ class _RegisterCompanyPageState extends State<RegisterCompanyPage> {
     }
   }
 
+  bool get _isFisica => _tipoPessoa == WSConstantes.tipoPessoaFisica;
+
   bool get _canSubmit =>
+      _isFisica ||
       _validateCnpj(_cnpjController.text) == null &&
       _cleanDocument(_cnpjController.text).length == 14 &&
       _isCnpjApproved &&

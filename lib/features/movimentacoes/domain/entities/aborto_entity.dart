@@ -24,6 +24,8 @@ class AbortoEntity {
     this.appAnimaisLotesId,
     this.potreiro,
     this.lote,
+    this.tipoLancamento,
+    this.quantidadeAbortos,
   });
 
   final int id;
@@ -47,4 +49,6 @@ class AbortoEntity {
   final int? appAnimaisLotesId;
   final MovimentacaoReferenceEntity? potreiro;
   final MovimentacaoReferenceEntity? lote;
+  final String? tipoLancamento;
+  final int? quantidadeAbortos;
 }

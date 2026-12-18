@@ -985,7 +985,10 @@ String? _morteCause(MorteEntity morte) {
       .cast<String>()
       .toSet()
       .toList(growable: false);
-  if (causes.isEmpty) return null;
+  if (causes.isEmpty) {
+    final geral = morte.causa?.trim();
+    return geral == null || geral.isEmpty ? null : geral;
+  }
   if (causes.length == 1) return causes.first;
   return causes.join(' / ');
 }
@@ -1141,6 +1144,11 @@ class _MorteAnimaisVinculadosWebBody extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
+                        if (animal.isNatimorto)
+                          const _AnimalInfoRow(
+                            label: 'Tipo',
+                            value: 'Natimorto',
+                          ),
                         _AnimalInfoRow(
                           label: 'Categoria',
                           value: animal.categoria?.nome ?? '-',

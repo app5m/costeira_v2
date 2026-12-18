@@ -33,6 +33,12 @@ class DetailAbigeato extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _InfoField(label: 'Data', value: abigeato.data),
+            _InfoField(
+              label: 'Local',
+              value: abigeato.potreiro?.nome.trim().isNotEmpty == true
+                  ? abigeato.potreiro!.nome.trim()
+                  : 'Local não informado',
+            ),
             _InfoField(label: 'Quantidade', value: _quantidadeLabel),
             _InfoField(label: 'Peso médio', value: _pesoMedioLabel),
             _InfoField(label: 'Peso total', value: _pesoTotalLabel),

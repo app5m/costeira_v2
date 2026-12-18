@@ -115,7 +115,8 @@ class _GraficosComprasState extends State<GraficosCompras> {
                 children: [
                   _MetricCard(title: 'Total comprado', value: data.totalComprado),
                   _MetricCard(title: 'kg totais', value: '${_formatNumber(data.kgTotais)} kg'),
-                  _MetricCard(title: 'Preço médio', value: data.precoMedio),
+                  _MetricCard(title: 'Preço médio do kg', value: data.precoMedioKg),
+                  _MetricCard(title: 'Preço médio da cabeça', value: data.precoMedioCabeca),
                   _MetricCard(title: 'Total de cabeças', value: '${data.totalCabecas} cabeças'),
                 ],
               ),

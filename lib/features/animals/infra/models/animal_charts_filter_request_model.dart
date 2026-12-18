@@ -12,6 +12,7 @@ class AnimalChartsFilterRequestModel {
     return AnimalChartsFilterRequestModel._({
       'token': WSConstantes.token,
       'app_users_id': filter.appUsersId,
+      if (filter.appFazendasId != null) 'app_fazendas_id': filter.appFazendasId,
     });
   }
 }

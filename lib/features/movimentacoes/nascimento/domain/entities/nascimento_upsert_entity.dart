@@ -1,5 +1,3 @@
-import 'package:costeira/features/movimentacoes/nascimento/domain/entities/nascimento_upsert_animal_entity.dart';
-
 class NascimentoUpsertEntity {
   const NascimentoUpsertEntity({
     this.id,
@@ -11,9 +9,10 @@ class NascimentoUpsertEntity {
     this.pesoTotal,
     this.obs,
     this.sexo,
-    this.idAnimalMae,
+    this.brincoMae,
     this.brincoCria,
-    this.animais = const [],
+    this.qtdMachos,
+    this.qtdFemeas,
   });
 
   final int? id;
@@ -25,9 +24,10 @@ class NascimentoUpsertEntity {
   final String? pesoTotal;
   final String? obs;
   final int? sexo;
-  final int? idAnimalMae;
+  final String? brincoMae;
   final String? brincoCria;
-  final List<NascimentoUpsertAnimalEntity> animais;
+  final int? qtdMachos;
+  final int? qtdFemeas;
 
   NascimentoUpsertEntity copyWith({
     int? id,
@@ -39,9 +39,10 @@ class NascimentoUpsertEntity {
     String? pesoTotal,
     String? obs,
     int? sexo,
-    int? idAnimalMae,
+    String? brincoMae,
     String? brincoCria,
-    List<NascimentoUpsertAnimalEntity>? animais,
+    int? qtdMachos,
+    int? qtdFemeas,
   }) {
     return NascimentoUpsertEntity(
       id: id ?? this.id,
@@ -53,9 +54,10 @@ class NascimentoUpsertEntity {
       pesoTotal: pesoTotal ?? this.pesoTotal,
       obs: obs ?? this.obs,
       sexo: sexo ?? this.sexo,
-      idAnimalMae: idAnimalMae ?? this.idAnimalMae,
+      brincoMae: brincoMae ?? this.brincoMae,
       brincoCria: brincoCria ?? this.brincoCria,
-      animais: animais ?? this.animais,
+      qtdMachos: qtdMachos ?? this.qtdMachos,
+      qtdFemeas: qtdFemeas ?? this.qtdFemeas,
     );
   }
 }

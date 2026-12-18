@@ -1,4 +1,5 @@
 import 'package:costeira/core/components/adaptive_selection_modal.dart';
+import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/features/movimentacoes/abigeatos/domain/entities/abigeato_upsert_entity.dart';
@@ -106,6 +107,7 @@ class _AbigeatoFormPageState extends State<AbigeatoFormPage> {
               readOnly: true,
               onTap: _selectDate,
             ),
+            _buildPotreiro(),
             _buildTextField(
               controller: _pageController.obsController,
               label: 'Observações',
@@ -219,6 +221,39 @@ class _AbigeatoFormPageState extends State<AbigeatoFormPage> {
                 ],
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildPotreiro() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Piquete / local',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w400,
+            height: 1.50,
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<int>(
+          value: _pageController.selectedPotreiroId ?? -1,
+          placeholder: 'Opcional',
+          options: [
+            const AppSelectOption<int>(value: -1, label: 'Não informado'),
+            ..._pageController.potreiros.map(
+              (item) => AppSelectOption<int>(value: item.id, label: item.nome),
+            ),
+          ],
+          onChanged: (value) => _pageController.onPotreiroChanged(
+            value == null || value < 0 ? null : value,
           ),
         ),
         const SizedBox(height: 18),

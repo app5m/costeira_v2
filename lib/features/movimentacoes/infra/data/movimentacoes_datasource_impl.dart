@@ -1140,6 +1140,8 @@ class MovimentacoesDatasourceImpl implements MovimentacoesDatasource {
                   nascimento.appMovimentacoesCategoriasId,
               data: nascimento.data,
               qtdAnimais: nascimento.qtdAnimais,
+              qtdMachos: nascimento.qtdMachos,
+              qtdFemeas: nascimento.qtdFemeas,
               pesoMedio: nascimento.pesoMedio,
               pesoTotal: nascimento.pesoTotal,
               valorTotal: nascimento.valorTotal,

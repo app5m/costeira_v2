@@ -3,6 +3,7 @@ import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/core/input_formatters/fixed_two_decimal_input_formatter.dart';
 import 'package:costeira/features/movimentacoes/domain/entities/nascimento_entity.dart';
+import 'package:costeira/features/movimentacoes/nascimento/domain/nascimento_lancamento_modo.dart';
 import 'package:costeira/features/movimentacoes/nascimento/presentation/page_controllers/nascimento_form_page_controller.dart';
 import 'package:costeira/features/movimentacoes/nascimento/presentation/pages/nascimento_animais_vinculados_page.dart';
 import 'package:costeira/theme/colors.dart';
@@ -108,24 +109,36 @@ class _NascimentoFormPageState extends State<NascimentoFormPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildPotreiroSelect(destination: false),
-                  _buildLotSelect(destination: false),
-                  if (!_pageController.isEdit) _buildLotHint(),
-                  if (_pageController.showMaeSelect &&
-                      !_pageController.hasMaes &&
-                      !_pageController.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 18),
-                      child: Text(
-                        'Nenhuma fêmea prenhe neste piquete/lote.',
-                        style: TextStyle(
-                          color: Color(0xFF8C8C8C),
-                          fontSize: 13,
+                  if (!_pageController.isEdit) ...[
+                    _buildModoToggle(),
+                    const SizedBox(height: 18),
+                  ],
+                  if (_pageController.isEdit ||
+                      _pageController.isComBrinco ||
+                      _pageController.isSemBrinco) ...[
+                    _buildPotreiroSelect(),
+                    _buildLotSelect(),
+                  ],
+                  if (_pageController.isComBrinco) ...[
+                    _buildLotHint(),
+                    if (_pageController.showMaeSelect &&
+                        !_pageController.hasMaes &&
+                        !_pageController.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 18),
+                        child: Text(
+                          'Nenhuma fêmea prenhe neste piquete/lote.',
+                          style: TextStyle(
+                            color: Color(0xFF8C8C8C),
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                    ),
+                    if (_pageController.showMaeSelect &&
+                        _pageController.hasMaes)
+                      _buildMaeSelect(),
+                  ],
                   if (_pageController.showBirthFields) ...[
-                    if (!_pageController.isEdit) _buildMaeSelect(),
                     _buildTextField(
                       controller: _pageController.dataController,
                       label: 'Data de nascimento',
@@ -133,36 +146,45 @@ class _NascimentoFormPageState extends State<NascimentoFormPage> {
                       readOnly: true,
                       onTap: _selectDate,
                     ),
-                    if (!_pageController.isEdit) _buildSexoCria(),
+                    if (_pageController.isComBrinco) ...[
+                      _buildSexoCria(),
+                      _buildTextField(
+                        controller: _pageController.brincoCriaController,
+                        label: 'Brinco da cria',
+                        hint: 'Ex: 2001',
+                      ),
+                    ],
+                    if (_pageController.isSemBrinco) ...[
+                      _buildTextField(
+                        controller: _pageController.qtdMachosController,
+                        label: 'Qtd. machos',
+                        hint: '0',
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                      ),
+                      _buildTextField(
+                        controller: _pageController.qtdFemeasController,
+                        label: 'Qtd. fêmeas',
+                        hint: '0',
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                      ),
+                    ],
                     _buildTextField(
                       controller: _pageController.pesoController,
-                      label: 'Peso ao nascer (kg)',
+                      label: _pageController.isSemBrinco
+                          ? 'Peso total (kg, opcional)'
+                          : 'Peso ao nascer (kg)',
                       hint: '0.00',
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
                       inputFormatters: const [_pesoFormatter],
                     ),
-                    if (!_pageController.isEdit)
-                      _buildTextField(
-                        controller: _pageController.brincoCriaController,
-                        label: 'Brinco da cria',
-                        hint: 'Ex: 2001',
-                      ),
-                    if (!_pageController.isEdit) ...[
-                      _buildPotreiroSelect(destination: true),
-                      _buildLotSelect(destination: true),
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 18),
-                        child: Text(
-                          'Destino só se a mãe e a cria já forem direto pra outro piquete/lote.',
-                          style: TextStyle(
-                            color: Color(0xFF8C8C8C),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
                     _buildTextField(
                       controller: _pageController.obsController,
                       label: 'Observações',
@@ -199,6 +221,48 @@ class _NascimentoFormPageState extends State<NascimentoFormPage> {
     );
   }
 
+  Widget _buildModoToggle() {
+    final comSelected =
+        _pageController.modo == NascimentoLancamentoModo.comBrinco;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Tipo de registro',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _NascimentoChoiceChip(
+                label: 'Com brinco',
+                selected: comSelected,
+                onTap: () => _pageController.setModo(
+                  NascimentoLancamentoModo.comBrinco,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _NascimentoChoiceChip(
+                label: 'Sem brinco',
+                selected: !comSelected,
+                onTap: () => _pageController.setModo(
+                  NascimentoLancamentoModo.semBrinco,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildLotHint() {
     return const Padding(
       padding: EdgeInsets.only(bottom: 18),
@@ -209,76 +273,33 @@ class _NascimentoFormPageState extends State<NascimentoFormPage> {
     );
   }
 
-  Widget _buildPotreiroSelect({required bool destination}) {
-    final value = destination
-        ? (_pageController.destPotreiroId ?? -1)
-        : _pageController.selectedPotreiroId;
+  Widget _buildPotreiroSelect() {
     return _buildSelect<int>(
-      label: destination ? 'Piquete de destino' : 'Piquete (origem)',
-      value: value,
-      enabled: destination || !_pageController.isLoading,
-      placeholder: destination
-          ? 'Mesma do piquete de origem'
-          : 'Selecionar piquete',
-      options: [
-        if (destination)
-          const AppSelectOption<int>(
-            value: -1,
-            label: 'Mesma do piquete de origem',
-          ),
-        ..._pageController.potreiros.map(
-          (item) => AppSelectOption<int>(value: item.id, label: item.nome),
-        ),
-      ],
-      onChanged: (selected) {
-        final id = selected == null || selected < 0 ? null : selected;
-        if (destination) {
-          _pageController.onDestPotreiroChanged(id);
-        } else {
-          _pageController.onPotreiroChanged(id);
-        }
-      },
+      label: 'Piquete',
+      value: _pageController.selectedPotreiroId,
+      enabled: !_pageController.isLoading,
+      placeholder: 'Selecionar piquete',
+      options: _pageController.potreiros
+          .map((item) => AppSelectOption<int>(value: item.id, label: item.nome))
+          .toList(growable: false),
+      onChanged: _pageController.onPotreiroChanged,
     );
   }
 
-  Widget _buildLotSelect({required bool destination}) {
-    final lots = destination
-        ? _pageController.destinationLots
-        : _pageController.isEdit
-        ? _pageController.allLots
-        : _pageController.eligibleLots;
-    final enabled = destination
-        ? true
-        : _pageController.isEdit ||
-              (_pageController.selectedPotreiroId != null && lots.isNotEmpty);
-    final value = destination
-        ? (_pageController.destLotId ?? -1)
-        : _pageController.selectedLotId;
+  Widget _buildLotSelect() {
+    final lots = _pageController.lotsForSelection;
+    final enabled = _pageController.isEdit ||
+        _pageController.isSemBrinco ||
+        (_pageController.selectedPotreiroId != null && lots.isNotEmpty);
     return _buildSelect<int>(
-      label: destination ? 'Lote de destino' : 'Lote (origem)',
-      value: value,
+      label: 'Lote',
+      value: _pageController.selectedLotId,
       enabled: enabled,
-      placeholder: destination
-          ? 'Mesmo do lote de origem'
-          : _pageController.selectedLotLabel,
-      options: [
-        if (destination)
-          const AppSelectOption<int>(
-            value: -1,
-            label: 'Mesmo do lote de origem',
-          ),
-        ...lots.map(
-          (item) => AppSelectOption<int>(value: item.id, label: item.nome),
-        ),
-      ],
-      onChanged: (selected) {
-        final id = selected == null || selected < 0 ? null : selected;
-        if (destination) {
-          _pageController.onDestLotChanged(id);
-        } else {
-          _pageController.onLotChanged(id);
-        }
-      },
+      placeholder: _pageController.selectedLotLabel,
+      options: lots
+          .map((item) => AppSelectOption<int>(value: item.id, label: item.nome))
+          .toList(growable: false),
+      onChanged: _pageController.onLotChanged,
     );
   }
 
@@ -422,6 +443,48 @@ class _NascimentoFormPageState extends State<NascimentoFormPage> {
         ),
         const SizedBox(height: 18),
       ],
+    );
+  }
+}
+
+class _NascimentoChoiceChip extends StatelessWidget {
+  const _NascimentoChoiceChip({
+    required this.label,
+    required this.selected,
+    this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFD9EDE1) : const Color(0xFFF5F5F5),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? MyColors.colorPrimary : const Color(0xFFE2E2E2),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: selected ? MyColors.colorPrimary : const Color(0xFF5A5A5A),
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

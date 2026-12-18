@@ -29,6 +29,7 @@ class AbigeatoUpsertRequestModel {
       'token': WSConstantes.token,
       'app_users_id': abigeato.appUsersId,
       'app_fazendas_id': abigeato.appFazendasId,
+      'app_potreiros_id': abigeato.appPotreirosId,
       'data': abigeato.data,
       'obs': abigeato.obs,
     }..removeWhere((key, value) => value == null);

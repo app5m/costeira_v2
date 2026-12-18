@@ -22,6 +22,8 @@ class MorteEntity {
     required this.animais,
     this.appPotreirosId,
     this.potreiro,
+    this.appCausasMorteId,
+    this.causa,
   });
 
   final int id;
@@ -43,4 +45,6 @@ class MorteEntity {
   final List<MorteAnimalEntity> animais;
   final int? appPotreirosId;
   final MovimentacaoReferenceEntity? potreiro;
+  final int? appCausasMorteId;
+  final String? causa;
 }

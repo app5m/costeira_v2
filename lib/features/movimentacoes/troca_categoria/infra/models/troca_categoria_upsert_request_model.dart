@@ -11,9 +11,7 @@ class TrocaCategoriaUpsertRequestModel {
     TrocaCategoriaUpsertEntity troca,
   ) {
     return TrocaCategoriaUpsertRequestModel._(
-      _baseData(troca)..addAll({
-        'animais': troca.animais.map(_animalToJson).toList(growable: false),
-      }),
+      _mutablePayload(troca)..addAll(_animaisPayload(troca)),
     );
   }
 
@@ -21,21 +19,37 @@ class TrocaCategoriaUpsertRequestModel {
     TrocaCategoriaUpsertEntity troca,
   ) {
     return TrocaCategoriaUpsertRequestModel._(
-      _baseData(troca)..addAll({'id': troca.id}),
+      _mutablePayload(troca)..addAll({'id': troca.id}),
     );
   }
 
-  static Map<String, dynamic> _baseData(TrocaCategoriaUpsertEntity troca) {
+  static Map<String, dynamic> _mutablePayload(TrocaCategoriaUpsertEntity troca) {
     return {
       'token': WSConstantes.token,
       'app_users_id': troca.appUsersId,
       'app_fazendas_id': troca.appFazendasId,
       'data': troca.data,
-      'catg_destino': troca.catgDestino,
-      'app_potreiros_id': troca.appPotreirosId,
-      'app_animais_lotes_id': troca.appAnimaisLotesId,
-      'obs': troca.obs,
+      if (troca.catgDestino != null) 'catg_destino': troca.catgDestino,
+      if (troca.appAnimaisSubcategoriasId != null)
+        'app_animais_subcategorias_id': troca.appAnimaisSubcategoriasId,
+      if (troca.condicaoAtual != null) 'condicao_atual': troca.condicaoAtual,
+      if (troca.appPotreirosId != null) 'app_potreiros_id': troca.appPotreirosId,
+      if (troca.appAnimaisLotesId != null)
+        'app_animais_lotes_id': troca.appAnimaisLotesId,
+      if (troca.obs != null) 'obs': troca.obs,
     }..removeWhere((key, value) => value == null);
+  }
+
+  static Map<String, dynamic> _animaisPayload(TrocaCategoriaUpsertEntity troca) {
+    if (troca.animaisIds.isNotEmpty) {
+      return {'animais': troca.animaisIds};
+    }
+    if (troca.animais.isEmpty) {
+      return const {};
+    }
+    return {
+      'animais': troca.animais.map(_animalToJson).toList(growable: false),
+    };
   }
 
   static Map<String, dynamic> _animalToJson(

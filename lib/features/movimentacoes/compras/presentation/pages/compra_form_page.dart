@@ -6,6 +6,7 @@ import 'package:costeira/core/input_formatters/brazilian_currency_input_formatte
 import 'package:costeira/core/input_formatters/cpf_cnpj_input_formatter.dart';
 import 'package:costeira/core/input_formatters/fixed_two_decimal_input_formatter.dart';
 import 'package:costeira/core/storage/session_storage.dart';
+import 'package:costeira/features/animals/domain/animal_condicao.dart';
 import 'package:costeira/features/animals/presentation/web/animal_lot_add_web_dialog.dart';
 import 'package:costeira/features/animals/presentation/widgets/animal_lot_selector.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
@@ -84,6 +85,30 @@ class _CompraFormPageState extends State<CompraFormPage> {
     }
     _pageController.dataController.text =
         '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+  }
+
+  Future<String?> _pickPagamentoDate({String? initialText}) async {
+    final now = DateTime.now();
+    DateTime initial = now;
+    final parts = initialText?.split('/') ?? [];
+    if (parts.length == 3) {
+      final day = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      final year = int.tryParse(parts[2]);
+      if (day != null && month != null && year != null) {
+        initial = DateTime(year, month, day);
+      }
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 10),
+      lastDate: DateTime(now.year + 15),
+    );
+    if (picked == null) {
+      return null;
+    }
+    return '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
   }
 
   Future<void> _openPotreiroSelection() async {
@@ -234,131 +259,152 @@ class _CompraFormPageState extends State<CompraFormPage> {
                                 _buildSexo(),
                                 _buildCategory(),
                                 _buildFase(),
-                                _buildRaca(),
+                                if (_pageController.isIndividual &&
+                                    !_pageController.isTerceiro)
+                                  _buildStatus(),
+                                if (!_pageController.isTerceiro) _buildRaca(),
                               ],
                             ],
                           ),
                         ),
-                        FormAccordion(
-                          title: 'Destino',
-                          initiallyExpanded: false,
-                          complete: _pageController.isDestinoComplete,
-                          child: Column(
-                            crossAxisAlignment: kIsWeb
-                                ? CrossAxisAlignment.start
-                                : CrossAxisAlignment.center,
-                            children: [
-                              PotreiroSelectorField(
-                                label: 'Piquete de destino',
-                                value: _pageController.selectedPotreiroLabel,
-                                onTap: _openPotreiroSelection,
-                                isLoading: _pageController.isLoading,
-                                errorMessage: _pageController.errorMessage,
-                              ),
-                              AnimalLotSelectorField(
-                                label: 'Lote de destino',
-                                value: _pageController.selectedLotLabel,
-                                onTap: _openLotSelection,
-                                isLoading: _pageController.isLoading,
-                                errorMessage: _pageController.errorMessage,
-                              ),
-                              _buildTextField(
-                                controller: _pageController.obsController,
-                                label: 'Observações',
-                                hint: 'Anotações gerais...',
-                                maxLines: 3,
-                              ),
-                            ],
+                        if (!_pageController.isTerceiro) ...[
+                          FormAccordion(
+                            title: 'Destino',
+                            initiallyExpanded: false,
+                            complete: _pageController.isDestinoComplete,
+                            child: Column(
+                              crossAxisAlignment: kIsWeb
+                                  ? CrossAxisAlignment.start
+                                  : CrossAxisAlignment.center,
+                              children: [
+                                PotreiroSelectorField(
+                                  label: 'Piquete de destino',
+                                  value: _pageController.selectedPotreiroLabel,
+                                  onTap: _openPotreiroSelection,
+                                  isLoading: _pageController.isLoading,
+                                  errorMessage: _pageController.errorMessage,
+                                ),
+                                AnimalLotSelectorField(
+                                  label: 'Lote de destino',
+                                  value: _pageController.selectedLotLabel,
+                                  onTap: _openLotSelection,
+                                  isLoading: _pageController.isLoading,
+                                  errorMessage: _pageController.errorMessage,
+                                ),
+                                _buildTextField(
+                                  controller: _pageController.obsController,
+                                  label: 'Observações',
+                                  hint: 'Anotações gerais...',
+                                  maxLines: 3,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        FormAccordion(
-                          title: 'Fornecedor',
-                          initiallyExpanded: false,
-                          complete: _pageController.isFornecedorComplete,
-                          child: Column(
-                            crossAxisAlignment: kIsWeb
-                                ? CrossAxisAlignment.start
-                                : CrossAxisAlignment.center,
-                            children: [
-                              _ChoiceRow(
-                                leftLabel: 'Selecionar existente',
-                                rightLabel: 'Cadastrar novo',
-                                leftSelected:
-                                    _pageController.fornecedorMode ==
-                                    CompraFornecedorMode.existente,
-                                onLeft: () =>
-                                    _pageController.onFornecedorModeChanged(
+                          FormAccordion(
+                            title: 'Fornecedor',
+                            initiallyExpanded: false,
+                            complete: _pageController.isFornecedorComplete,
+                            child: Column(
+                              crossAxisAlignment: kIsWeb
+                                  ? CrossAxisAlignment.start
+                                  : CrossAxisAlignment.center,
+                              children: [
+                                _ChoiceRow(
+                                  leftLabel: 'Selecionar existente',
+                                  rightLabel: 'Cadastrar novo',
+                                  leftSelected:
+                                      _pageController.fornecedorMode ==
                                       CompraFornecedorMode.existente,
-                                    ),
-                                onRight: () =>
-                                    _pageController.onFornecedorModeChanged(
-                                      CompraFornecedorMode.novo,
-                                    ),
-                              ),
-                              const SizedBox(height: 12),
-                              if (_pageController.fornecedorMode ==
-                                  CompraFornecedorMode.existente)
-                                _buildFornecedorSelect()
-                              else
-                                _buildNovoFornecedor(),
-                            ],
+                                  onLeft: () =>
+                                      _pageController.onFornecedorModeChanged(
+                                        CompraFornecedorMode.existente,
+                                      ),
+                                  onRight: () =>
+                                      _pageController.onFornecedorModeChanged(
+                                        CompraFornecedorMode.novo,
+                                      ),
+                                ),
+                                const SizedBox(height: 12),
+                                if (_pageController.fornecedorMode ==
+                                    CompraFornecedorMode.existente)
+                                  _buildFornecedorSelect()
+                                else
+                                  _buildNovoFornecedor(),
+                              ],
+                            ),
                           ),
-                        ),
-                        FormAccordion(
-                          title: 'Valores',
-                          initiallyExpanded: false,
-                          complete: _pageController.isValoresComplete,
-                          child: Column(
-                            crossAxisAlignment: kIsWeb
-                                ? CrossAxisAlignment.start
-                                : CrossAxisAlignment.center,
-                            children: [
-                              if (!_pageController.isEdit) _buildTipoValor(),
-                              _buildTextField(
-                                controller:
-                                    _pageController.valorUnitarioController,
-                                label: _pageController.valorUnitarioLabel,
-                                hint: 'R\$ 0,00',
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: const [_moneyFormatter],
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _buildTextField(
-                                      controller:
-                                          _pageController.valorFreteController,
-                                      label: 'Frete total (R\$)',
-                                      hint: 'R\$ 0,00',
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: const [_moneyFormatter],
-                                    ),
+                          FormAccordion(
+                            title: 'Valores',
+                            initiallyExpanded: false,
+                            complete: _pageController.isValoresComplete,
+                            child: Column(
+                              crossAxisAlignment: kIsWeb
+                                  ? CrossAxisAlignment.start
+                                  : CrossAxisAlignment.center,
+                              children: [
+                                if (!_pageController.isEdit) _buildTipoValor(),
+                                _buildTextField(
+                                  controller:
+                                      _pageController.valorUnitarioController,
+                                  label: _pageController.valorUnitarioLabel,
+                                  hint: 'R\$ 0,00',
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: const [_moneyFormatter],
+                                ),
+                                if (_pageController.showValorPorQuilo)
+                                  _buildReadOnlyInfo(
+                                    label: 'Valor por quilo (calculado)',
+                                    value: _pageController.valorPorQuiloTexto,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildTextField(
-                                      controller: _pageController
-                                          .valorComissaoController,
-                                      label: 'Comissão total (R\$)',
-                                      hint: 'R\$ 0,00',
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: const [_moneyFormatter],
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildTextField(
+                                        controller: _pageController
+                                            .valorFreteController,
+                                        label: 'Frete total (R\$)',
+                                        hint: 'R\$ 0,00',
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        inputFormatters: const [
+                                          _moneyFormatter,
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildTextField(
+                                        controller: _pageController
+                                            .valorComissaoController,
+                                        label: 'Comissão total (R\$)',
+                                        hint: 'R\$ 0,00',
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        inputFormatters: const [
+                                          _moneyFormatter,
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          if (_pageController.showPagamentoSection)
+                            FormAccordion(
+                              title: 'Pagamento',
+                              initiallyExpanded: false,
+                              complete: _pageController.isPagamentoComplete,
+                              child: _buildPagamentoSection(),
+                            ),
+                        ],
                         if (!_pageController.isEdit)
                           FormAccordion(
                             title: 'Cadastro',
@@ -369,30 +415,38 @@ class _CompraFormPageState extends State<CompraFormPage> {
                                   ? CrossAxisAlignment.start
                                   : CrossAxisAlignment.center,
                               children: [
-                                const _ChoiceRow(
+                                _ChoiceRow(
                                   leftLabel: 'Fazenda própria',
                                   rightLabel: 'Terceiro (investidor)',
-                                  leftSelected: true,
-                                  rightEnabled: false,
+                                  leftSelected: !_pageController.isTerceiro,
+                                  onLeft: () => _pageController.onOrigemChanged(
+                                    terceiro: false,
+                                  ),
+                                  onRight: () => _pageController
+                                      .onOrigemChanged(terceiro: true),
                                 ),
                                 const SizedBox(height: 18),
-                                _ChoiceRow(
-                                  leftLabel: 'Individual (por brinco)',
-                                  rightLabel: 'Lote (sem brincos)',
-                                  leftSelected: _pageController.isIndividual,
-                                  onLeft: () =>
-                                      _pageController.onTipoCadastroChanged(
-                                        CompraFormPageController
-                                            .tipoCadastroIndividual,
-                                      ),
-                                  onRight: () =>
-                                      _pageController.onTipoCadastroChanged(
-                                        CompraFormPageController
-                                            .tipoCadastroLote,
-                                      ),
-                                ),
+                                if (_pageController.isTerceiro)
+                                  _buildTerceiroSection(),
+                                if (!_pageController.isTerceiro)
+                                  _ChoiceRow(
+                                    leftLabel: 'Individual (por brinco)',
+                                    rightLabel: 'Lote (sem brincos)',
+                                    leftSelected: _pageController.isIndividual,
+                                    onLeft: () =>
+                                        _pageController.onTipoCadastroChanged(
+                                          CompraFormPageController
+                                              .tipoCadastroIndividual,
+                                        ),
+                                    onRight: () =>
+                                        _pageController.onTipoCadastroChanged(
+                                          CompraFormPageController
+                                              .tipoCadastroLote,
+                                        ),
+                                  ),
                                 const SizedBox(height: 12),
-                                if (_pageController.isIndividual)
+                                if (_pageController.isIndividual ||
+                                    _pageController.isTerceiro)
                                   _buildIndividualSection()
                                 else
                                   _buildLoteSection(),
@@ -553,6 +607,224 @@ class _CompraFormPageState extends State<CompraFormPage> {
     );
   }
 
+  Widget _buildPagamentoSection() {
+    final totalCompra = _pageController.valorTotalCompra;
+    final totalParcelas = _pageController.parcelasInformadasTotal;
+    final parcelasOk = _pageController.parcelasBatemComTotal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ChoiceRow(
+          leftLabel: 'À vista',
+          rightLabel: 'A prazo',
+          leftSelected:
+              _pageController.pagamentoTipo == CompraPagamentoTipo.aVista,
+          onLeft: () => _pageController.onPagamentoTipoChanged(
+            CompraPagamentoTipo.aVista,
+          ),
+          onRight: () => _pageController.onPagamentoTipoChanged(
+            CompraPagamentoTipo.aPrazo,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_pageController.pagamentoTipo == CompraPagamentoTipo.aVista)
+          _buildReadOnlyInfo(
+            label: 'Vencimento',
+            value: _pageController.vencimentoAVistaLabel.isEmpty
+                ? 'Igual à data da compra'
+                : _pageController.vencimentoAVistaLabel,
+          )
+        else ...[
+          _ChoiceRow(
+            leftLabel: 'Vencimento único',
+            rightLabel: 'Parcelas',
+            leftSelected:
+                _pageController.pagamentoPrazoModo ==
+                CompraPagamentoPrazoModo.vencimentoUnico,
+            onLeft: () => _pageController.onPagamentoPrazoModoChanged(
+              CompraPagamentoPrazoModo.vencimentoUnico,
+            ),
+            onRight: () => _pageController.onPagamentoPrazoModoChanged(
+              CompraPagamentoPrazoModo.parcelas,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_pageController.pagamentoPrazoModo ==
+              CompraPagamentoPrazoModo.vencimentoUnico)
+            _buildTextField(
+              controller: _pageController.vencimentoPrazoController,
+              label: 'Data de vencimento',
+              hint: '00/00/0000',
+              readOnly: true,
+              onTap: () async {
+                final picked = await _pickPagamentoDate(
+                  initialText: _pageController.vencimentoPrazoController.text,
+                );
+                if (picked != null) {
+                  _pageController.setVencimentoPrazo(picked);
+                }
+              },
+            )
+          else ...[
+            Text(
+              'Total da compra: ${BrazilianCurrency.format(totalCompra)}',
+              style: const TextStyle(
+                fontSize: 13,
+                fontFamily: 'Montserrat',
+                color: Color(0xFF313131),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Soma das parcelas: ${BrazilianCurrency.format(totalParcelas)}',
+              style: TextStyle(
+                fontSize: 13,
+                fontFamily: 'Montserrat',
+                color: parcelasOk ? const Color(0xFF313131) : Colors.red,
+                fontWeight: parcelasOk ? FontWeight.normal : FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < _pageController.parcelaRows.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: _buildTextField(
+                        controller:
+                            _pageController.parcelaRows[i].dataController,
+                        label: 'Parcela ${i + 1} — vencimento',
+                        hint: '00/00/0000',
+                        readOnly: true,
+                        onTap: () async {
+                          final picked = await _pickPagamentoDate(
+                            initialText: _pageController
+                                .parcelaRows[i]
+                                .dataController
+                                .text,
+                          );
+                          if (picked != null) {
+                            _pageController.setParcelaData(i, picked);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: _buildTextField(
+                        controller:
+                            _pageController.parcelaRows[i].valorController,
+                        label: 'Valor (R\$)',
+                        hint: 'R\$ 0,00',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: const [_moneyFormatter],
+                      ),
+                    ),
+                    if (_pageController.parcelaRows.length > 1)
+                      IconButton(
+                        tooltip: 'Remover parcela',
+                        onPressed: () =>
+                            _pageController.removeParcelaRow(i),
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                  ],
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _pageController.addParcelaRow,
+                icon: const Icon(Icons.add),
+                label: const Text('Adicionar parcela'),
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _buildReadOnlyInfo({required String label, required String value}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEBEBEB),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: Color(0xFF313131),
+              fontSize: 14,
+              fontFamily: 'Montserrat',
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _buildStatus() {
+    final options = _pageController.animalCondicaoOpcoes;
+    final hasFase = _pageController.selectedAnimalSubcategoryId != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Status do animal (opcional)',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<String>(
+          value: options.contains(_pageController.selectedAnimalCondicao)
+              ? _pageController.selectedAnimalCondicao
+              : null,
+          enabled: options.isNotEmpty,
+          placeholder: options.isNotEmpty
+              ? 'Selecione o status'
+              : hasFase
+              ? 'Sem status para esta fase'
+              : 'Selecione a fase para ver os status',
+          options: options
+              .map(
+                (item) => AppSelectOption<String>(
+                  value: item,
+                  label: AnimalCondicao.rotulo(item) ?? item,
+                ),
+              )
+              .toList(growable: false),
+          onChanged: _pageController.onAnimalCondicaoChanged,
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
   Widget _buildRaca() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -705,11 +977,84 @@ class _CompraFormPageState extends State<CompraFormPage> {
     final total = summary.custoRealAnimal <= 0 || qtd <= 0
         ? '—'
         : BrazilianCurrency.format(summary.custoRealAnimal * qtd);
+    if (_pageController.isTerceiro) {
+      return [('Qtd', qtd <= 0 ? '—' : '$qtd'), ('Peso méd.', peso)];
+    }
     return [
       ('Qtd', qtd <= 0 ? '—' : '$qtd'),
       ('Peso méd.', peso),
       ('Total', total),
     ];
+  }
+
+  Widget _buildTerceiroSection() {
+    final investidores = _pageController.investidores;
+    final contratos = _pageController.contratos;
+    final erro = _pageController.terceiroError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Investidor',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<int>(
+          value: _pageController.selectedInvestidorId,
+          enabled: investidores.isNotEmpty,
+          placeholder: _pageController.isLoadingInvestidores
+              ? 'Carregando investidores...'
+              : investidores.isEmpty
+              ? 'Nenhum investidor cadastrado'
+              : 'Selecione o investidor',
+          options: investidores
+              .map((item) => AppSelectOption(value: item.id, label: item.nome))
+              .toList(growable: false),
+          onChanged: _pageController.onInvestidorChanged,
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'Contrato de parceria',
+          style: TextStyle(
+            color: Color(0xFF313131),
+            fontSize: 14,
+            fontFamily: 'Montserrat',
+          ),
+        ),
+        const SizedBox(height: 6),
+        AppSelectOverlay<int>(
+          value: _pageController.selectedParceriaId,
+          enabled: contratos.isNotEmpty,
+          placeholder: _pageController.isLoadingContratos
+              ? 'Carregando contratos...'
+              : _pageController.selectedInvestidorId == null
+              ? 'Selecione o investidor primeiro'
+              : contratos.isEmpty
+              ? 'Nenhum contrato ativo'
+              : 'Selecione o contrato',
+          options: contratos
+              .map(
+                (item) => AppSelectOption(
+                  value: item.id,
+                  label: item.dataFim == null || item.dataFim!.trim().isEmpty
+                      ? '${item.codigo} · desde ${item.dataInicio}'
+                      : '${item.codigo} · ${item.dataInicio} a ${item.dataFim}',
+                ),
+              )
+              .toList(growable: false),
+          onChanged: _pageController.onParceriaChanged,
+        ),
+        if (erro != null) ...[
+          const SizedBox(height: 8),
+          Text(erro, style: const TextStyle(color: Colors.red, fontSize: 12)),
+        ],
+        const SizedBox(height: 18),
+      ],
+    );
   }
 
   Widget _buildIndividualSection() {
@@ -724,9 +1069,9 @@ class _CompraFormPageState extends State<CompraFormPage> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         if (_pageController.animalRows.isNotEmpty) ...[
-          const Row(
+          Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 28,
                 child: Text('#', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
@@ -743,14 +1088,15 @@ class _CompraFormPageState extends State<CompraFormPage> {
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-              SizedBox(
-                width: 88,
-                child: Text(
-                  'Valor',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(fontWeight: FontWeight.w600),
+              if (!_pageController.isTerceiro)
+                const SizedBox(
+                  width: 88,
+                  child: Text(
+                    'Valor',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -786,14 +1132,15 @@ class _CompraFormPageState extends State<CompraFormPage> {
               decoration: _compactDecoration('kg'),
             ),
           ),
-          SizedBox(
-            width: 88,
-            child: Text(
-              value <= 0 ? '—' : BrazilianCurrency.format(value),
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 13),
+          if (!_pageController.isTerceiro)
+            SizedBox(
+              width: 88,
+              child: Text(
+                value <= 0 ? '—' : BrazilianCurrency.format(value),
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 13),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -911,7 +1258,6 @@ class _ChoiceRow extends StatelessWidget {
     required this.rightLabel,
     required this.leftSelected,
     this.rightSelected,
-    this.rightEnabled = true,
     this.onLeft,
     this.onRight,
   });
@@ -920,7 +1266,6 @@ class _ChoiceRow extends StatelessWidget {
   final String rightLabel;
   final bool leftSelected;
   final bool? rightSelected;
-  final bool rightEnabled;
   final VoidCallback? onLeft;
   final VoidCallback? onRight;
 
@@ -942,7 +1287,7 @@ class _ChoiceRow extends StatelessWidget {
           child: _ChoiceChip(
             label: rightLabel,
             selected: rightIsSelected,
-            enabled: rightEnabled,
+            enabled: true,
             onTap: onRight,
           ),
         ),

@@ -23,6 +23,8 @@ class VendaChartsResponseModel extends VendaChartsEntity {
     required super.totalVendido,
     required super.kgTotais,
     required super.precoMedio,
+    required super.precoMedioKg,
+    required super.precoMedioCabeca,
     required super.totalCabecas,
     required super.valorTotalMesAMes,
   });
@@ -43,6 +45,12 @@ class VendaChartsResponseModel extends VendaChartsEntity {
       totalVendido: vendas['total_vendido']?.toString().trim() ?? 'R\$ 0,00',
       kgTotais: _chartDouble(vendas['kg_totais']),
       precoMedio: vendas['preco_medio']?.toString().trim() ?? 'R\$ 0,00',
+      precoMedioKg:
+          vendas['preco_medio_kg']?.toString().trim() ?? 'R\$ 0,00',
+      precoMedioCabeca:
+          vendas['preco_medio_cabeca']?.toString().trim() ??
+          vendas['preco_medio']?.toString().trim() ??
+          'R\$ 0,00',
       totalCabecas:
           int.tryParse(vendas['total_cabecas']?.toString() ?? '') ?? 0,
       valorTotalMesAMes: monthly,

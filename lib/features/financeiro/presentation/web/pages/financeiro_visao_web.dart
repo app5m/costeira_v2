@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:costeira/features/financeiro/domain/financeiro_mock.dart';
+import 'package:costeira/features/financeiro/presentation/pages/pendencias_produtivo_actions.dart';
 import 'package:costeira/features/financeiro/presentation/web/widgets/financeiro_web_ui.dart';
 import 'package:costeira/features/financeiro/presentation/widgets/financeiro_ui.dart';
+import 'package:costeira/features/financeiro/presentation/widgets/pendencias_produtivo_section.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -13,11 +15,13 @@ class FinanceiroVisaoWeb extends StatelessWidget {
     required this.aoVerExtrato,
     required this.aoAbrir,
     required this.aoNovoLancamento,
+    this.aoPendenciasProdutivo,
   });
 
   final VoidCallback aoVerExtrato;
   final ValueChanged<LancamentoMock> aoAbrir;
   final VoidCallback aoNovoLancamento;
+  final VoidCallback? aoPendenciasProdutivo;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +103,18 @@ class FinanceiroVisaoWeb extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
+        ContextoFinanceiroFiltros(mostrarAno: false),
+        const SizedBox(height: 12),
+        PendenciasProdutivoSection(
+          aoVerTodas: aoPendenciasProdutivo ?? () {},
+          onConfirmar: (item) =>
+              executarConfirmarPendenciaProdutivo(context, loja, item),
+          onBaixa: (item, titulo) =>
+              executarBaixaPendenciaProdutivo(context, loja, item, titulo),
+          onConfirmarRevisao: (item) =>
+              executarConfirmarRevisaoProdutivo(context, loja, item),
+        ),
+        const SizedBox(height: 12),
         _fluxo(loja),
         const SizedBox(height: 12),
         _recentes(recentes, loja.carregando),

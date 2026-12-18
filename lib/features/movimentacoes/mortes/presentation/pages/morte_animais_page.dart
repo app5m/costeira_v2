@@ -53,6 +53,14 @@ class MorteAnimaisPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (pageController.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      pageController.errorMessage!,
+                      style: const TextStyle(color: Colors.red, fontSize: 12),
+                    ),
+                  ),
                 Expanded(
                   child: pageController.isLoading
                       ? const Center(child: CircularProgressIndicator())

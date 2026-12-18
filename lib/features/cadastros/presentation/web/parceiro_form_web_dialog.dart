@@ -149,14 +149,14 @@ class _ParceiroFormWebDialogState extends State<ParceiroFormWebDialog> {
         ),
         const SizedBox(height: 16),
         AppFormField(
-          label: 'E-mail',
+          label: 'E-mail (opcional)',
           hintText: 'email@exemplo.com',
           keyboardType: TextInputType.emailAddress,
           controller: _controller.emailController,
         ),
         const SizedBox(height: 16),
         AppFormField(
-          label: 'Celular',
+          label: 'Celular (opcional)',
           hintText: '(00) 00000-0000',
           keyboardType: TextInputType.phone,
           controller: _controller.celularController,
@@ -165,7 +165,7 @@ class _ParceiroFormWebDialogState extends State<ParceiroFormWebDialog> {
         const SizedBox(height: 16),
         if (_controller.isPessoaFisica)
           AppFormField(
-            label: 'CPF',
+            label: 'CPF (opcional)',
             hintText: '000.000.000-00',
             keyboardType: TextInputType.number,
             controller: _controller.cpfController,
@@ -173,7 +173,7 @@ class _ParceiroFormWebDialogState extends State<ParceiroFormWebDialog> {
           )
         else ...[
           AppFormField(
-            label: 'CNPJ',
+            label: 'CNPJ (opcional)',
             hintText: '00.000.000/0000-00',
             keyboardType: TextInputType.number,
             controller: _controller.cnpjController,
@@ -212,13 +212,13 @@ class _ParceiroFormWebDialogState extends State<ParceiroFormWebDialog> {
           ],
           const SizedBox(height: 16),
           AppFormField(
-            label: 'Nome fantasia',
+            label: 'Nome fantasia (opcional)',
             hintText: 'Nome fantasia',
             controller: _controller.nomeFantasiaController,
           ),
           const SizedBox(height: 16),
           AppFormField(
-            label: 'Razão social',
+            label: 'Razão social (opcional)',
             hintText: 'Razão social',
             controller: _controller.razaoSocialController,
           ),
@@ -227,16 +227,17 @@ class _ParceiroFormWebDialogState extends State<ParceiroFormWebDialog> {
         AddressAutocompleteField(
           controller: _controller.enderecoController,
           placesService: _placesService,
+          label: 'Endereço (opcional)',
         ),
         const SizedBox(height: 16),
         AppFormField(
-          label: 'Número',
+          label: 'Número (opcional)',
           hintText: '100',
           controller: _controller.numeroController,
         ),
         const SizedBox(height: 16),
         AppFormField(
-          label: 'Complemento',
+          label: 'Complemento (opcional)',
           hintText: 'Casa, sala...',
           controller: _controller.complementoController,
         ),

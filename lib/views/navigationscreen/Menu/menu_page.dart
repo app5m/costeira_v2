@@ -1,9 +1,9 @@
+import 'package:costeira/features/account/utils/avatar_url.dart';
 import 'package:costeira/app/app_routes.dart';
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/common/get_list/domain/entities/app_menu_entity.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/settings_option_tile.dart';
-import 'package:costeira/core/config/ws_constantes.dart';
 import 'package:costeira/core/menus/app_menus_controller.dart';
 import 'package:costeira/core/menus/menu_action_resolver.dart';
 import 'package:costeira/core/menus/menu_icon.dart';
@@ -93,19 +93,7 @@ class _MenuPageState extends State<MenuPage> {
     }
   }
 
-  String? get _avatarUrl {
-    final avatar = _profile?.avatar.trim() ?? '';
-    if (avatar.isEmpty) {
-      return null;
-    }
-    if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
-      return avatar;
-    }
-    if (avatar.startsWith('/')) {
-      return '${Uri.parse(WSConstantes.urlBase).origin}$avatar';
-    }
-    return null;
-  }
+  String? get _avatarUrl => resolveAvatarUrl(_profile?.avatar);
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +109,10 @@ class _MenuPageState extends State<MenuPage> {
             SettingsOptionTile(
               title: 'Alterar dados cadastrais',
               leading: _localIcon('icon/user-round.svg', color: Colors.black),
-              onTap: () => Modular.to.pushNamed(AppRoutes.profile),
+              onTap: () async {
+                await Modular.to.pushNamed(AppRoutes.profile);
+                if (mounted) _loadProfile();
+              },
             ),
             const SizedBox(height: 12),
             SettingsOptionTile(

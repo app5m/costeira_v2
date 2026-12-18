@@ -62,7 +62,7 @@ Todos os slugs que o app já entende no FAB (atuais + se criar filhos):
 | `venda` | Venda |
 | `morte` | Morte |
 | `abigeato` | Abigeato |
-| `consumo` | Consumo / carnear |
+| `consumo` | Consumo interno |
 | `estoque` | Entrada de estoque |
 | `estoque_entrada` | Entrada de estoque |
 | `baixa_estoque` | Baixa de estoque |

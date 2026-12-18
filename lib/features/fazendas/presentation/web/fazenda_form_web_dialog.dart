@@ -2,6 +2,7 @@ import 'package:costeira/core/components/app_form_field.dart';
 import 'package:costeira/core/components/web_dialog_frame.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
 import 'package:costeira/features/fazendas/presentation/page_controllers/fazenda_form_page_controller.dart';
+import 'package:costeira/features/fazendas/presentation/widgets/controla_estoque_insumos_switch.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -60,7 +61,7 @@ class _FazendaFormWebDialogState extends State<FazendaFormWebDialog> {
           style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
         ),
         content: const Text(
-          'A fazenda será removida. Esta ação não pode ser desfeita.',
+          'A fazenda será desativada e o histórico continua vinculado a ela. Depois você poderá cadastrar outra, inclusive com os mesmos dados.',
           style: TextStyle(fontFamily: 'Montserrat', fontSize: 13),
         ),
         actions: [
@@ -271,6 +272,10 @@ class _FazendaFormWebDialogState extends State<FazendaFormWebDialog> {
           controller: _controller.razaoSocialController,
           readOnly: _controller.mesmoCnpj,
         ),
+        if (_controller.isEditing) ...[
+          const SizedBox(height: 12),
+          const ControlaEstoqueInsumosSwitch(),
+        ],
       ],
     );
   }
