@@ -29,7 +29,11 @@ abstract final class TrocaCategoriaOpcoesResolver {
   static List<OpcaoTrocaCategoriaFaseEntity> fasesPermitidas({
     required List<OpcaoTrocaCategoriaEntity> opcoes,
     required Iterable<int> categoriasOrigemIds,
+    int? categoriaDestinoId,
   }) {
+    if (categoriaDestinoId != null) {
+      return _opcaoPorCategoria(opcoes, categoriaDestinoId)?.fases ?? const [];
+    }
     final ids = categoriasOrigemIds.toSet();
     if (ids.isEmpty) {
       return const [];
@@ -101,7 +105,9 @@ abstract final class TrocaCategoriaOpcoesResolver {
       final condicoes = condA.isEmpty && condB.isEmpty
           ? const <String>[]
           : _intersectStrings(condA, condB);
-      out.add(OpcaoTrocaCategoriaFaseEntity(id: faseA.id, condicoes: condicoes));
+      out.add(
+        OpcaoTrocaCategoriaFaseEntity(id: faseA.id, condicoes: condicoes),
+      );
     }
     return out;
   }

@@ -94,7 +94,7 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
       if (mounted) await _selectPotreiro();
       return;
     }
-    _pageController.onPotreiroChanged(result.selectedPotreiroId);
+    await _pageController.onPotreiroChanged(result.selectedPotreiroId);
   }
 
   Future<void> _selectLote() async {
@@ -120,7 +120,7 @@ class _TrocaCategoriaFormPageState extends State<TrocaCategoriaFormPage> {
       if (mounted) await _selectLote();
       return;
     }
-    _pageController.onLoteChanged(result.selectedLotId);
+    await _pageController.onLoteChanged(result.selectedLotId);
   }
 
   Future<void> _openAnimalsSelection() async {

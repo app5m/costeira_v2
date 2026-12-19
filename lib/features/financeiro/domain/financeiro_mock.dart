@@ -14,6 +14,7 @@ import 'package:costeira/features/fazendas/domain/entities/fazenda_entity.dart';
 import 'package:costeira/features/fazendas/domain/entities/fazenda_filter_entity.dart';
 import 'package:costeira/features/fazendas/domain/usecases/get_fazendas_usecase.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
+import 'package:costeira/features/financeiro/domain/apropriacao_insumo.dart';
 import 'package:costeira/features/financeiro/domain/chave_idempotencia.dart';
 import 'package:costeira/features/financeiro/domain/pendencia_produtivo.dart';
 import 'package:costeira/features/financeiro/infra/financeiro_api.dart';
@@ -817,6 +818,9 @@ class FinanceiroLoja extends ChangeNotifier {
   bool carregandoPendenciasProdutivo = false;
   bool? controlaEstoqueInsumos;
   bool carregandoEstoqueInsumos = false;
+  List<ApropriacaoInsumo> apropriacoesInsumos = const [];
+  int totalApropriacoesInsumos = 0;
+  bool carregandoApropriacoesInsumos = false;
 
   /// Contexto + investidores + contas (baixa/despesa). Sem flood do módulo completo.
   Future<void> prepararParaInvestidores() async {
@@ -1045,6 +1049,7 @@ class FinanceiroLoja extends ChangeNotifier {
       ];
       await _carregarPendenciasProdutivo();
       await _carregarContextoFinanceiroApi();
+      await _carregarApropriacoesInsumos();
     } on ApiException catch (error) {
       erro = error.message;
     } catch (error) {
@@ -1653,10 +1658,12 @@ class FinanceiroLoja extends ChangeNotifier {
     try {
       final mapa = await _api.contextoFinanceiro();
       final flag = mapa['controla_estoque_insumos'];
-      if (flag is bool) {
+      if (flag == null) {
+        controlaEstoqueInsumos ??= true;
+      } else if (flag is bool) {
         controlaEstoqueInsumos = flag;
       } else {
-        controlaEstoqueInsumos = flag?.toString() == '1';
+        controlaEstoqueInsumos = flag.toString() == '1';
       }
     } catch (_) {
       controlaEstoqueInsumos ??= true;
@@ -1664,6 +1671,40 @@ class FinanceiroLoja extends ChangeNotifier {
   }
 
   Future<void> carregarPendenciasProdutivo() => _carregarPendenciasProdutivo();
+
+  Future<void> carregarApropriacoesInsumos() => _carregarApropriacoesInsumos();
+
+  Future<void> _carregarApropriacoesInsumos() async {
+    if (controlaEstoqueInsumos == false) {
+      apropriacoesInsumos = const [];
+      totalApropriacoesInsumos = 0;
+      carregandoApropriacoesInsumos = false;
+      notifyListeners();
+      return;
+    }
+    carregandoApropriacoesInsumos = true;
+    notifyListeners();
+    try {
+      final agora = DateTime.now();
+      final inicio = DateTime(agora.year, agora.month, 1);
+      String fmt(DateTime d) =>
+          '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+      final pacote = await _api.apropriacoesInsumos(
+        dataInicio: fmt(inicio),
+        dataFim: fmt(agora),
+      );
+      apropriacoesInsumos = [
+        for (final item in pacote.itens) ApropriacaoInsumo.fromMap(item),
+      ];
+      totalApropriacoesInsumos = pacote.total;
+    } catch (_) {
+      apropriacoesInsumos = const [];
+      totalApropriacoesInsumos = 0;
+    } finally {
+      carregandoApropriacoesInsumos = false;
+      notifyListeners();
+    }
+  }
 
   Future<void> _carregarPendenciasProdutivo() async {
     carregandoPendenciasProdutivo = true;
@@ -1747,6 +1788,7 @@ class FinanceiroLoja extends ChangeNotifier {
         chave: ChaveIdempotencia.nova('estoque-insumos'),
       );
       controlaEstoqueInsumos = valor;
+      await _carregarApropriacoesInsumos();
       return valor;
     } finally {
       carregandoEstoqueInsumos = false;

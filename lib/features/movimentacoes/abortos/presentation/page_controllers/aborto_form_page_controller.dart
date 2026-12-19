@@ -59,10 +59,8 @@ class AbortoFormPageController extends ChangeNotifier {
   _AbortoFormSnapshot? _initialSnapshot;
 
   bool get isEdit => _editingAborto != null;
-  bool get isComBrinco =>
-      !isEdit && modo == AbortoLancamentoModo.comBrinco;
-  bool get isSemBrinco =>
-      !isEdit && modo == AbortoLancamentoModo.semBrinco;
+  bool get isComBrinco => !isEdit && modo == AbortoLancamentoModo.comBrinco;
+  bool get isSemBrinco => !isEdit && modo == AbortoLancamentoModo.semBrinco;
 
   bool get isLoading =>
       _addController.isLoading ||
@@ -181,15 +179,11 @@ class AbortoFormPageController extends ChangeNotifier {
       return false;
     }
     if (isEdit) {
-      return selectedPotreiroId != null &&
-          selectedLotId != null &&
-          hasChanges;
+      return selectedPotreiroId != null && selectedLotId != null && hasChanges;
     }
     if (isSemBrinco) {
       final qtd = int.tryParse(quantidadeAbortosController.text.trim()) ?? 0;
-      return selectedPotreiroId != null &&
-          selectedLotId != null &&
-          qtd > 0;
+      return selectedPotreiroId != null && selectedLotId != null && qtd > 0;
     }
     return selectedMaeId != null;
   }
@@ -215,7 +209,7 @@ class AbortoFormPageController extends ChangeNotifier {
     try {
       await _formDependenciesCacheService.preloadAbortoFormDependencies();
       await Future.wait([
-        _lotsController.load(),
+        _lotsController.load(appPotreirosId: selectedPotreiroId),
         _potreirosController.load(),
       ]);
     } catch (_) {}
@@ -236,7 +230,8 @@ class AbortoFormPageController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> reloadLots() => _lotsController.load();
+  Future<void> reloadLots() =>
+      _lotsController.load(appPotreirosId: selectedPotreiroId);
   Future<void> reloadPotreiros() => _potreirosController.load();
 
   Future<void> onPotreiroChanged(int? value) async {
@@ -247,7 +242,14 @@ class AbortoFormPageController extends ChangeNotifier {
     final request = ++_listRequest;
     notifyListeners();
 
+    try {
+      await _lotsController.load(appPotreirosId: value);
+    } catch (_) {}
+
     if (value == null || isEdit || isSemBrinco) {
+      if (request == _listRequest) {
+        notifyListeners();
+      }
       return;
     }
 
@@ -277,6 +279,18 @@ class AbortoFormPageController extends ChangeNotifier {
     selectedMaeId = null;
     _maes = const [];
     final request = ++_listRequest;
+    if (value != null) {
+      final lote = allLots.where((lot) => lot.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null &&
+          potreiroDoLote > 0 &&
+          selectedPotreiroId != potreiroDoLote) {
+        selectedPotreiroId = potreiroDoLote;
+        try {
+          await _lotsController.load(appPotreirosId: potreiroDoLote);
+        } catch (_) {}
+      }
+    }
     notifyListeners();
 
     if (value == null || selectedPotreiroId == null || isEdit || isSemBrinco) {
@@ -333,8 +347,9 @@ class AbortoFormPageController extends ChangeNotifier {
         data: dataController.text.trim(),
         appPotreirosId: selectedPotreiroId,
         appAnimaisLotesId: selectedLotId,
-        quantidadeAbortos:
-            int.tryParse(quantidadeAbortosController.text.trim()),
+        quantidadeAbortos: int.tryParse(
+          quantidadeAbortosController.text.trim(),
+        ),
         obs: _emptyToNull(obsController.text),
       );
     } else {

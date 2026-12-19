@@ -1050,6 +1050,14 @@ class _NascimentoDetailsWebDialog extends StatelessWidget {
           ),
           _DetailField(label: 'Potreiro', value: nascimento.potreiro?.nome),
           _DetailField(label: 'Lote', value: nascimento.lote?.nome),
+          _DetailField(
+            label: 'Machos',
+            value: nascimento.qtdMachos?.toString(),
+          ),
+          _DetailField(
+            label: 'Fêmeas',
+            value: nascimento.qtdFemeas?.toString(),
+          ),
           _DetailField(label: 'Observações', value: nascimento.obs),
           const Text(
             'Animais',

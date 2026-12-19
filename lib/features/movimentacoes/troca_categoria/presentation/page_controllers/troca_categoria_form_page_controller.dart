@@ -150,7 +150,8 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
     if (selectedCondicaoAtual == null) {
       return 'Não alterar status';
     }
-    return AnimalCondicao.rotulo(selectedCondicaoAtual) ?? selectedCondicaoAtual!;
+    return AnimalCondicao.rotulo(selectedCondicaoAtual) ??
+        selectedCondicaoAtual!;
   }
 
   List<ListCategoryEntity> get categoriasDestinoPermitidas {
@@ -177,7 +178,11 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
       }
     }
     return _fasesPermitidas
-        .map((fase) => map[fase.id] ?? ListSubcategoryEntity(id: fase.id, nome: 'Fase ${fase.id}'))
+        .map(
+          (fase) =>
+              map[fase.id] ??
+              ListSubcategoryEntity(id: fase.id, nome: 'Fase ${fase.id}'),
+        )
         .toList(growable: false);
   }
 
@@ -196,7 +201,9 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
     }
     return TrocaCategoriaOpcoesResolver.destinosPermitidos(
       opcoes: _opcoesTroca,
-      categoriasOrigemIds: _selectedAnimais.map((a) => a.appAnimaisCategoriasId),
+      categoriasOrigemIds: _selectedAnimais.map(
+        (a) => a.appAnimaisCategoriasId,
+      ),
     );
   }
 
@@ -206,7 +213,10 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
     }
     return TrocaCategoriaOpcoesResolver.fasesPermitidas(
       opcoes: _opcoesTroca,
-      categoriasOrigemIds: _selectedAnimais.map((a) => a.appAnimaisCategoriasId),
+      categoriasOrigemIds: _selectedAnimais.map(
+        (a) => a.appAnimaisCategoriasId,
+      ),
+      categoriaDestinoId: selectedCategoriaDestinoId,
     );
   }
 
@@ -237,9 +247,13 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
     try {
       await Future.wait([
         _loadCategorias(),
-        _lotsController.load(),
+        _lotsController.load(appPotreirosId: selectedPotreiroId),
         _potreirosController.load(),
-        if (!isEdit) _animalsController.load(),
+        if (!isEdit)
+          _animalsController.load(
+            appPotreirosId: selectedPotreiroId,
+            appAnimaisLotesId: selectedLoteId,
+          ),
         if (!isEdit) _loadOpcoesTroca(),
       ]);
     } catch (_) {}
@@ -249,7 +263,8 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
 
   Future<void> reloadAnimais() => _animalsController.reload();
 
-  Future<void> reloadLotes() => _lotsController.load();
+  Future<void> reloadLotes() =>
+      _lotsController.load(appPotreirosId: selectedPotreiroId);
 
   Future<void> reloadPotreiros() => _potreirosController.load();
 
@@ -288,6 +303,7 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
 
   void onCategoriaDestinoChanged(int? value) {
     selectedCategoriaDestinoId = value;
+    _sanitizeSelections();
     notifyListeners();
   }
 
@@ -303,19 +319,63 @@ class TrocaCategoriaFormPageController extends ChangeNotifier {
   }
 
   void onCondicaoAtualChanged(String? value) {
-    selectedCondicaoAtual =
-        value == null ? null : AnimalCondicao.normalizar(selectedFaseId, value);
+    selectedCondicaoAtual = value == null
+        ? null
+        : AnimalCondicao.normalizar(selectedFaseId, value);
     notifyListeners();
   }
 
-  void onPotreiroChanged(int? value) {
+  Future<void> onPotreiroChanged(int? value) async {
     selectedPotreiroId = value;
+    selectedLoteId = null;
+    notifyListeners();
+    try {
+      await Future.wait([
+        _lotsController.load(appPotreirosId: value),
+        if (!isEdit) _animalsController.load(appPotreirosId: value),
+      ]);
+    } catch (_) {}
+    _syncSelectedAnimaisComLista();
     notifyListeners();
   }
 
-  void onLoteChanged(int? value) {
+  Future<void> onLoteChanged(int? value) async {
     selectedLoteId = value;
+    if (value != null) {
+      final lote = lotes.where((item) => item.id == value).firstOrNull;
+      final potreiroDoLote = lote?.appPotreirosId;
+      if (potreiroDoLote != null &&
+          potreiroDoLote > 0 &&
+          selectedPotreiroId != potreiroDoLote) {
+        selectedPotreiroId = potreiroDoLote;
+        try {
+          await _lotsController.load(appPotreirosId: potreiroDoLote);
+        } catch (_) {}
+      }
+    }
     notifyListeners();
+    if (isEdit) {
+      return;
+    }
+    try {
+      await _animalsController.load(
+        appPotreirosId: selectedPotreiroId,
+        appAnimaisLotesId: value,
+      );
+    } catch (_) {}
+    _syncSelectedAnimaisComLista();
+    notifyListeners();
+  }
+
+  void _syncSelectedAnimaisComLista() {
+    if (isEdit || _selectedAnimais.isEmpty) {
+      return;
+    }
+    final ids = animais.map((item) => item.id).toSet();
+    _selectedAnimais = _selectedAnimais
+        .where((item) => ids.contains(item.id))
+        .toList(growable: false);
+    _sanitizeSelections();
   }
 
   void toggleAnimal(AnimalEntity animal) {

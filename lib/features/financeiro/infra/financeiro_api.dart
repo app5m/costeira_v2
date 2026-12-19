@@ -210,6 +210,26 @@ class FinanceiroApi {
     return (itens: itens, total: total);
   }
 
+  Future<({List<Map<String, dynamic>> itens, int total})> apropriacoesInsumos({
+    required String dataInicio,
+    required String dataFim,
+  }) async {
+    final raw = await _post(WSConstantes.financeiroApropriacoesInsumos, {
+      'data_inicio': dataInicio,
+      'data_fim': dataFim,
+    });
+    final mapa = _primeiroMapa(raw) ?? const {};
+    final dados = mapa['dados'];
+    final itens = dados is List
+        ? [
+            for (final item in dados)
+              if (item is Map) Map<String, dynamic>.from(item),
+          ]
+        : <Map<String, dynamic>>[];
+    final total = int.tryParse(mapa['total']?.toString() ?? '') ?? itens.length;
+    return (itens: itens, total: total);
+  }
+
   Future<void> confirmarRevisaoProdutivo({
     required int id,
     required String data,

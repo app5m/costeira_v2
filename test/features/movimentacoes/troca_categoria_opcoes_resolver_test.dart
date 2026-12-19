@@ -38,9 +38,25 @@ void main() {
       categoriasOrigemIds: [6],
     );
     expect(fases.single.id, 10);
-    expect(
-      TrocaCategoriaOpcoesResolver.condicoesParaFase(fases, 10),
-      ['engorda', 'prenhe', 'vazia'],
+    expect(TrocaCategoriaOpcoesResolver.condicoesParaFase(fases, 10), [
+      'engorda',
+      'prenhe',
+      'vazia',
+    ]);
+  });
+
+  test('fases pelo destino quando categoria destino muda', () {
+    final fasesOrigem = TrocaCategoriaOpcoesResolver.fasesPermitidas(
+      opcoes: opcoes,
+      categoriasOrigemIds: [5],
     );
+    expect(fasesOrigem.map((f) => f.id), [8, 9]);
+
+    final fasesDestino = TrocaCategoriaOpcoesResolver.fasesPermitidas(
+      opcoes: opcoes,
+      categoriasOrigemIds: [5],
+      categoriaDestinoId: 6,
+    );
+    expect(fasesDestino.single.id, 10);
   });
 }

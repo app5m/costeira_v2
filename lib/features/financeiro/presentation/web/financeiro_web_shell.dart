@@ -19,6 +19,7 @@ import 'package:costeira/features/financeiro/presentation/pages/entrada_parceria
 import 'package:costeira/features/financeiro/presentation/pages/investidores_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/lancamento_form_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/lancamentos_page.dart';
+import 'package:costeira/features/financeiro/presentation/pages/apropriacoes_insumos_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/pendencias_produtivo_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/venda_parceria_form_page.dart';
 import 'package:costeira/features/financeiro/presentation/pages/vendas_parceria_page.dart';
@@ -38,6 +39,7 @@ enum FinanceiroWebAba { visao, lancamentos, relatorios, contas }
 enum _PassoWeb {
   abas,
   pendenciasProdutivo,
+  apropriacoesInsumos,
   form,
   detalhe,
   baixa,
@@ -168,6 +170,7 @@ class _FinanceiroWebShellState extends State<FinanceiroWebShell> {
   String _tituloPasso() {
     return switch (_passo) {
       _PassoWeb.pendenciasProdutivo => 'Pendências do Produtivo',
+      _PassoWeb.apropriacoesInsumos => 'Apropriações de insumos',
       _PassoWeb.form => _editando ? 'Editar lançamento' : 'Novo lançamento',
       _PassoWeb.detalhe => 'Detalhe do lançamento',
       _PassoWeb.baixa => 'Registrar baixa',
@@ -772,6 +775,7 @@ class _FinanceiroWebShellState extends State<FinanceiroWebShell> {
             _setPasso(_PassoWeb.relatorio);
           },
           aoPendenciasProdutivo: () => _setPasso(_PassoWeb.pendenciasProdutivo),
+          aoApropriacoesInsumos: () => _setPasso(_PassoWeb.apropriacoesInsumos),
           aoAbrir: (item) {
             setState(() => _lancamento = item);
             _setPasso(_PassoWeb.detalhe);
@@ -829,6 +833,9 @@ class _FinanceiroWebShellState extends State<FinanceiroWebShell> {
       return PendenciasProdutivoPage(
         aoVoltar: () => _setPasso(_PassoWeb.abas),
       );
+    }
+    if (_passo == _PassoWeb.apropriacoesInsumos) {
+      return ApropriacoesInsumosPage(aoVoltar: () => _setPasso(_PassoWeb.abas));
     }
     if (_passo == _PassoWeb.form) {
       return LancamentoFormPage(
