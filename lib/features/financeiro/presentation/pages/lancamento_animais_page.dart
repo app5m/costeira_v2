@@ -222,8 +222,13 @@ class _LancamentoAnimaisPageState extends State<LancamentoAnimaisPage> {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (sheet) => StatefulBuilder(
-          builder: (sheet, setSheet) => conteudo(sheet, setSheet, false),
+        builder: (sheet) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (sheet, setSheet) => conteudo(sheet, setSheet, false),
+            ),
+          ),
         ),
       );
     }
@@ -252,7 +257,11 @@ class _LancamentoAnimaisPageState extends State<LancamentoAnimaisPage> {
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      body: body,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: body,
+      ),
     );
   }
 
@@ -260,6 +269,71 @@ class _LancamentoAnimaisPageState extends State<LancamentoAnimaisPage> {
     final embedded = widget.embeddedInDialog;
     final listMaxHeight = embedded ? 420.0 : double.infinity;
     final horizontal = embedded ? 24.0 : 16.0;
+
+    Widget item(BuildContext context, int index) {
+      final animal = _visiveis[index];
+      final bloqueado = _bloqueado(animal);
+      final marcado =
+          !bloqueado && _escolhidos.any((item) => item.id == animal.id);
+      return Material(
+        color: bloqueado ? const Color(0xFFF3F3F3) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _alternar(animal),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: marcado
+                    ? MyColors.colorPrimary
+                    : bloqueado
+                        ? const Color(0xFFD0D0D0)
+                        : const Color(0xFFE6E6E6),
+              ),
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: marcado,
+                  activeColor: MyColors.colorPrimary,
+                  onChanged: bloqueado ? null : (_) => _alternar(animal),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _brinco(animal),
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w700,
+                          color: bloqueado ? const Color(0xFF9A9A9A) : null,
+                        ),
+                      ),
+                      Text(
+                        bloqueado ? widget.motivoBloqueio : _rotulo(animal),
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 12,
+                          color: bloqueado
+                              ? const Color(0xFFC62828)
+                              : const Color(0xFF8A8A8A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     final lista = _lista.isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -289,110 +363,45 @@ class _LancamentoAnimaisPageState extends State<LancamentoAnimaisPage> {
                 padding: EdgeInsets.fromLTRB(horizontal, 8, horizontal, 16),
                 itemCount: _visiveis.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final animal = _visiveis[index];
-                  final bloqueado = _bloqueado(animal);
-                  final marcado =
-                      !bloqueado && _escolhidos.any((item) => item.id == animal.id);
-                  return Material(
-                    color: bloqueado ? const Color(0xFFF3F3F3) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _alternar(animal),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: marcado
-                                ? MyColors.colorPrimary
-                                : bloqueado
-                                    ? const Color(0xFFD0D0D0)
-                                    : const Color(0xFFE6E6E6),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Checkbox(
-                              value: marcado,
-                              activeColor: MyColors.colorPrimary,
-                              onChanged: bloqueado ? null : (_) => _alternar(animal),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _brinco(animal),
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      fontWeight: FontWeight.w700,
-                                      color: bloqueado ? const Color(0xFF9A9A9A) : null,
-                                    ),
-                                  ),
-                                  Text(
-                                    bloqueado ? widget.motivoBloqueio : _rotulo(animal),
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      fontSize: 12,
-                                      color: bloqueado
-                                          ? const Color(0xFFC62828)
-                                          : const Color(0xFF8A8A8A),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                itemBuilder: item,
               );
 
-    return Column(
-      mainAxisSize: embedded ? MainAxisSize.min : MainAxisSize.max,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(horizontal, embedded ? 8 : 12, horizontal, 0),
-          child: Column(
-            children: [
-              TextField(
-                controller: _busca,
-                decoration: decoracaoCampo('Buscar por brinco'),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _pillFiltrar(
-                  ativo: _temFiltrosAtivos,
-                  onTap: _abrirFiltros,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _escolhidos.length == 1
-                      ? '1 selecionado'
-                      : '${_escolhidos.length} selecionados',
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    color: MyColors.colorPrimary,
-                  ),
-                ),
-              ),
-            ],
+    final cabecalho = Padding(
+      padding: EdgeInsets.fromLTRB(horizontal, embedded ? 8 : 12, horizontal, 0),
+      child: Column(
+        children: [
+          TextField(
+            controller: _busca,
+            decoration: decoracaoCampo('Buscar por brinco'),
           ),
-        ),
-        if (_lista.errorMessage != null)
-          Padding(
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _pillFiltrar(
+              ativo: _temFiltrosAtivos,
+              onTap: _abrirFiltros,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _escolhidos.length == 1
+                  ? '1 selecionado'
+                  : '${_escolhidos.length} selecionados',
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w700,
+                color: MyColors.colorPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final erro = _lista.errorMessage == null
+        ? null
+        : Padding(
             padding: EdgeInsets.all(horizontal),
             child: Text(
               _lista.errorMessage!,
@@ -401,14 +410,42 @@ class _LancamentoAnimaisPageState extends State<LancamentoAnimaisPage> {
                 color: Color(0xFFC62828),
               ),
             ),
-          ),
+          );
+    // Tela baixa (Duo fechado em paisagem): cabeçalho rola junto com a lista
+    // para ela continuar acessível com o teclado aberto.
+    final compacto = !kIsWeb && !embedded && MediaQuery.sizeOf(context).height < 500;
+
+    return Column(
+      mainAxisSize: embedded ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        if (!compacto) ...[cabecalho, ?erro],
         if (embedded)
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: listMaxHeight),
             child: SizedBox(width: double.infinity, child: lista),
           )
+        else if (!compacto)
+          Expanded(child: lista)
         else
-          Expanded(child: lista),
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: cabecalho),
+                if (erro != null) SliverToBoxAdapter(child: erro),
+                if (_lista.isLoading || _visiveis.isEmpty)
+                  SliverToBoxAdapter(child: lista)
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(horizontal, 8, horizontal, 16),
+                    sliver: SliverList.separated(
+                      itemCount: _visiveis.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: item,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         SafeArea(
           top: false,
           child: Padding(

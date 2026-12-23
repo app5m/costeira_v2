@@ -116,7 +116,9 @@ class _AbigeatosState extends State<Abigeatos> with SingleTickerProviderStateMix
               ),
             ),
           ),
-          body: Column(
+          body: SafeArea(
+            top: false,
+            child: Column(
             children: [
               TabBar(
                 controller: _pageController.tabController,
@@ -134,6 +136,7 @@ class _AbigeatosState extends State<Abigeatos> with SingleTickerProviderStateMix
               const SizedBox(height: 16),
               if (_pageController.tabIndex == 0) _buildListTab() else const GraficosAbigeato(),
             ],
+          ),
           ),
         );
       },
@@ -259,12 +262,14 @@ class _AbigeatosState extends State<Abigeatos> with SingleTickerProviderStateMix
     showModalBottomSheet(
       backgroundColor: Colors.white,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
+            child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -334,6 +339,7 @@ class _AbigeatosState extends State<Abigeatos> with SingleTickerProviderStateMix
                 ),
               ],
             ),
+          ),
           ),
         );
       },

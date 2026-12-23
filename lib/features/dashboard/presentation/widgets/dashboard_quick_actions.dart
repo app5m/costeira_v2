@@ -136,7 +136,7 @@ class _QuickActionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final padding = MediaQuery.paddingOf(context);
 
     return Material(
       color: Colors.transparent,
@@ -144,9 +144,9 @@ class _QuickActionMenu extends StatelessWidget {
         children: [
           Positioned.fill(child: GestureDetector(onTap: onClose)),
           Positioned(
-            left: 20,
-            right: 20,
-            bottom: 88 + bottom,
+            left: 20 + padding.left,
+            right: 20 + padding.right,
+            bottom: 88 + padding.bottom,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

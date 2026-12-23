@@ -93,136 +93,140 @@ class DespesaParceriaDetalhePage extends StatelessWidget {
         ),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: aoVoltar),
       ),
-      body: ListView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          CartaoBranco(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE7F6EC),
-                        borderRadius: BorderRadius.circular(14),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            CartaoBranco(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE7F6EC),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(
+                          Icons.receipt_long_outlined,
+                          color: MyColors.colorPrimary,
+                          size: 24,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.receipt_long_outlined,
-                        color: MyColors.colorPrimary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            hero,
-                            style: const TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1F2A24),
-                            ),
-                          ),
-                          if (meta.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              meta,
+                              hero,
                               style: const TextStyle(
                                 fontFamily: 'Montserrat',
-                                fontSize: 12,
-                                color: Color(0xFF8A8A8A),
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1F2A24),
                               ),
                             ),
+                            if (meta.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                meta,
+                                style: const TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  fontSize: 12,
+                                  color: Color(0xFF8A8A8A),
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  FlagStatusFinanceiro.titulo(
+                    pago: titulo.pago,
+                    parcial: titulo.parcial,
+                    pendente: titulo.pendente,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _valorExibir(),
+                    style: const TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1F2A24),
+                    ),
+                  ),
+                  if (titulo.parcial || titulo.pendente) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      titulo.pago
+                          ? 'Liquidado'
+                          : 'Saldo pendente ${_saldoExibir()}',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: titulo.pendente
+                            ? const Color(0xFFC45C26)
+                            : MyColors.colorPrimary,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                FlagStatusFinanceiro.titulo(
-                  pago: titulo.pago,
-                  parcial: titulo.parcial,
-                  pendente: titulo.pendente,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _valorExibir(),
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1F2A24),
-                  ),
-                ),
-                if (titulo.parcial || titulo.pendente) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    titulo.pago
-                        ? 'Liquidado'
-                        : 'Saldo pendente ${_saldoExibir()}',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: titulo.pendente
-                          ? const Color(0xFFC45C26)
-                          : MyColors.colorPrimary,
+                  const SizedBox(height: 12),
+                  if (titulo.parcial) ...[
+                    _Linha(
+                      rotulo: 'Liquidado',
+                      valor: reais(titulo.valorLiquidado),
+                      valorCor: MyColors.colorPrimary,
                     ),
+                    _Linha(
+                      rotulo: 'Pendente',
+                      valor: _saldoExibir(),
+                      valorCor: const Color(0xFFC45C26),
+                    ),
+                  ],
+                  if (titulo.dataCompetencia.isNotEmpty)
+                    _Linha(rotulo: 'Competência', valor: _dataExibir(titulo.dataCompetencia)),
+                  if (titulo.classificacaoNome != null &&
+                      titulo.classificacaoNome!.trim().isNotEmpty)
+                    _Linha(rotulo: 'Classificação', valor: titulo.classificacaoNome!.trim()),
+                  if (titulo.categoriaNome != null && titulo.categoriaNome!.trim().isNotEmpty)
+                    _Linha(rotulo: 'Rubrica', valor: titulo.categoriaNome!.trim()),
+                  _Linha(rotulo: 'Fornecedor', valor: fornecedor),
+                  if (conta != null) _Linha(rotulo: 'Conta', valor: conta),
+                  _Linha(
+                    rotulo: 'Animais',
+                    valor: qtd > 0 ? '$qtd ${qtd == 1 ? 'animal' : 'animais'}' : '—',
                   ),
                 ],
-                const SizedBox(height: 12),
-                if (titulo.parcial) ...[
-                  _Linha(
-                    rotulo: 'Liquidado',
-                    valor: reais(titulo.valorLiquidado),
-                    valorCor: MyColors.colorPrimary,
-                  ),
-                  _Linha(
-                    rotulo: 'Pendente',
-                    valor: _saldoExibir(),
-                    valorCor: const Color(0xFFC45C26),
-                  ),
-                ],
-                if (titulo.dataCompetencia.isNotEmpty)
-                  _Linha(rotulo: 'Competência', valor: _dataExibir(titulo.dataCompetencia)),
-                if (titulo.classificacaoNome != null &&
-                    titulo.classificacaoNome!.trim().isNotEmpty)
-                  _Linha(rotulo: 'Classificação', valor: titulo.classificacaoNome!.trim()),
-                if (titulo.categoriaNome != null && titulo.categoriaNome!.trim().isNotEmpty)
-                  _Linha(rotulo: 'Rubrica', valor: titulo.categoriaNome!.trim()),
-                _Linha(rotulo: 'Fornecedor', valor: fornecedor),
-                if (conta != null) _Linha(rotulo: 'Conta', valor: conta),
-                _Linha(
-                  rotulo: 'Animais',
-                  valor: qtd > 0 ? '$qtd ${qtd == 1 ? 'animal' : 'animais'}' : '—',
-                ),
-              ],
+              ),
             ),
-          ),
-          if (titulo.pendente) ...[
-            const SizedBox(height: 12),
-            IndicadorFaixaFinanceiro(
-              rotulo: 'A pagar',
-              valor: _saldoExibir(),
-              fundo: const Color(0xFFFDECEC),
-              letra: const Color(0xFFC62828),
-            ),
-            const SizedBox(height: 16),
-            BotaoPrimarioFinanceiro(
-              rotulo: 'Confirmar Pagamento',
-              onPressed: aoPagar,
-            ),
+            if (titulo.pendente) ...[
+              const SizedBox(height: 12),
+              IndicadorFaixaFinanceiro(
+                rotulo: 'A pagar',
+                valor: _saldoExibir(),
+                fundo: const Color(0xFFFDECEC),
+                letra: const Color(0xFFC62828),
+              ),
+              const SizedBox(height: 16),
+              BotaoPrimarioFinanceiro(
+                rotulo: 'Confirmar Pagamento',
+                onPressed: aoPagar,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

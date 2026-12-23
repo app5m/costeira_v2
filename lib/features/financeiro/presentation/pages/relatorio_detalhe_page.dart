@@ -349,62 +349,66 @@ class _RelatorioDetalhePageState extends State<RelatorioDetalhePage> {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: _carregando ? null : _abrirFiltros,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: filtroAtivo ? const Color(0x14128977) : Colors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFFE6E6E6),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 16,
-                      color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFF8C8C8C),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: _carregando ? null : _abrirFiltros,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: filtroAtivo ? const Color(0x14128977) : Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFFE6E6E6),
                     ),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      child: Text(
-                        _resumoFiltro,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFF8C8C8C),
-                          fontSize: 12,
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w600,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 16,
+                        color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFF8C8C8C),
+                      ),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Text(
+                          _resumoFiltro,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: filtroAtivo ? MyColors.colorPrimary : const Color(0xFF8C8C8C),
+                            fontSize: 12,
+                            fontFamily: 'Montserrat',
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (_carregando)
-            const LoadingFinanceiro(altura: 160, rotulo: 'Carregando relatório…')
-          else
-            FinanceiroRelatorioConteudo(
-              id: widget.id,
-              mapa: _mapa,
-              dreBloco: _dre,
-              aoEscolherDre: (valor) => setState(() => _dre = valor),
-            ),
-        ],
+            const SizedBox(height: 12),
+            if (_carregando)
+              const LoadingFinanceiro(altura: 160, rotulo: 'Carregando relatório…')
+            else
+              FinanceiroRelatorioConteudo(
+                id: widget.id,
+                mapa: _mapa,
+                dreBloco: _dre,
+                aoEscolherDre: (valor) => setState(() => _dre = valor),
+              ),
+          ],
+        ),
       ),
     );
   }

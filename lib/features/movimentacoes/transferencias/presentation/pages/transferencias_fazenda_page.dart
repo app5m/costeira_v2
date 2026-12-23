@@ -72,7 +72,9 @@ class _TransferenciasFazendaPageState extends State<TransferenciasFazendaPage>
               ],
             ),
           ),
-          body: _controller.isLoading &&
+          body: SafeArea(
+            top: false,
+            child: _controller.isLoading &&
                   _controller.recebidas.isEmpty &&
                   _controller.enviadas.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -93,6 +95,7 @@ class _TransferenciasFazendaPageState extends State<TransferenciasFazendaPage>
                     ),
                   ],
                 ),
+          ),
         );
       },
     );

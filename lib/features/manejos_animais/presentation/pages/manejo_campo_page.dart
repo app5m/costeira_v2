@@ -1,6 +1,7 @@
 import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/manejos_animais/presentation/page_controllers/manejo_campo_controller.dart';
 import 'package:costeira/theme/colors.dart';
 import 'package:flutter/material.dart';
@@ -56,51 +57,53 @@ class _ManejoCampoPageState extends State<ManejoCampoPage> {
           ),
         ),
       ),
-      body: _controller.loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-                if (_controller.error != null) _erro(_controller.error!),
-                _dataField(),
-                _select(
-                  'Piquete',
-                  _controller.piqueteId,
-                  _controller.piquetes
-                      .map((item) => AppSelectOption(value: item.id, label: item.nome))
-                      .toList(),
-                  _controller.setPiquete,
-                ),
-                const _Label('Área (ha)'),
-                _caixa(_area()),
-                _select(
-                  'Tipo de manejo',
-                  _controller.tipoId,
-                  _controller.tipos
-                      .map((item) => AppSelectOption(value: item.id, label: item.nome))
-                      .toList(),
-                  _controller.setTipo,
-                ),
-                const _Label('Uso de insumo'),
-                _escolha(
-                  left: 'Sem insumo',
-                  right: 'Usar produto',
-                  leftSelected: !_controller.usarProduto,
-                  onLeft: () => _controller.setUsarProduto(false),
-                  onRight: () => _controller.setUsarProduto(true),
-                ),
-                const SizedBox(height: 18),
-                if (_controller.usarProduto) ..._produto(),
-                const _Label('Observações'),
-                _input(controller: _controller.obs, hint: 'Detalhes do manejo...', maxLines: 3),
-                CustomButton(
-                  text: 'Registrar manejo',
-                  enabled: _controller.podeRegistrar,
-                  isLoading: _controller.saving,
-                  onPressed: _registrar,
-                ),
-              ],
-            ),
+      body: SafeAreaPushed(
+        child: _controller.loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  if (_controller.error != null) _erro(_controller.error!),
+                  _dataField(),
+                  _select(
+                    'Piquete',
+                    _controller.piqueteId,
+                    _controller.piquetes
+                        .map((item) => AppSelectOption(value: item.id, label: item.nome))
+                        .toList(),
+                    _controller.setPiquete,
+                  ),
+                  const _Label('Área (ha)'),
+                  _caixa(_area()),
+                  _select(
+                    'Tipo de manejo',
+                    _controller.tipoId,
+                    _controller.tipos
+                        .map((item) => AppSelectOption(value: item.id, label: item.nome))
+                        .toList(),
+                    _controller.setTipo,
+                  ),
+                  const _Label('Uso de insumo'),
+                  _escolha(
+                    left: 'Sem insumo',
+                    right: 'Usar produto',
+                    leftSelected: !_controller.usarProduto,
+                    onLeft: () => _controller.setUsarProduto(false),
+                    onRight: () => _controller.setUsarProduto(true),
+                  ),
+                  const SizedBox(height: 18),
+                  if (_controller.usarProduto) ..._produto(),
+                  const _Label('Observações'),
+                  _input(controller: _controller.obs, hint: 'Detalhes do manejo...', maxLines: 3),
+                  CustomButton(
+                    text: 'Registrar manejo',
+                    enabled: _controller.podeRegistrar,
+                    isLoading: _controller.saving,
+                    onPressed: _registrar,
+                  ),
+                ],
+              ),
+      ),
     );
   }
 

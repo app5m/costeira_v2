@@ -45,9 +45,12 @@ class _DadosAnimaisState extends State<DadosAnimais> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
         if (_controller.isLoading && _controller.charts == null) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -90,6 +93,7 @@ class _DadosAnimaisState extends State<DadosAnimais> {
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 16),
                 _StatCard(
@@ -112,6 +116,7 @@ class _DadosAnimaisState extends State<DadosAnimais> {
                 const SizedBox(height: 16),
                 _DistributionCard(
                   title: 'Composi\u00e7\u00e3o do rebanho',
+                  availableWidth: availableWidth,
                   items: charts.distribuicaoCategoria
                       .where((item) => item.quantidade > 0)
                       .map(
@@ -126,6 +131,7 @@ class _DadosAnimaisState extends State<DadosAnimais> {
                 const SizedBox(height: 16),
                 _DistributionCard(
                   title: 'Propor\u00e7\u00e3o por sexo',
+                  availableWidth: availableWidth,
                   items: charts.proporcaoSexo
                       .where((item) => item.quantidade > 0)
                       .map(
@@ -141,6 +147,8 @@ class _DadosAnimaisState extends State<DadosAnimais> {
               ],
             ),
           ),
+        );
+          },
         );
       },
     );
@@ -175,8 +183,10 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: MediaQuery.of(context).size.width - 40,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: Colors.white,
@@ -234,6 +244,7 @@ class _StatCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -251,10 +262,15 @@ class _DistributionItem {
 }
 
 class _DistributionCard extends StatelessWidget {
-  const _DistributionCard({required this.title, required this.items});
+  const _DistributionCard({
+    required this.title,
+    required this.items,
+    required this.availableWidth,
+  });
 
   final String title;
   final List<_DistributionItem> items;
+  final double availableWidth;
 
   static const List<Color> _barColors = [
     Color(0xFF0A8F3E),
@@ -269,8 +285,10 @@ class _DistributionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final chartItems = items.take(6).toList(growable: false);
 
-    return Container(
-      width: MediaQuery.of(context).size.width - 40,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+      width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       decoration: ShapeDecoration(
         color: Colors.white,
@@ -311,18 +329,28 @@ class _DistributionCard extends StatelessWidget {
               ),
             )
           else
-            _DistributionChart(items: chartItems, colors: _barColors),
+            _DistributionChart(
+              items: chartItems,
+              colors: _barColors,
+              availableWidth: availableWidth,
+            ),
         ],
+      ),
       ),
     );
   }
 }
 
 class _DistributionChart extends StatelessWidget {
-  const _DistributionChart({required this.items, required this.colors});
+  const _DistributionChart({
+    required this.items,
+    required this.colors,
+    required this.availableWidth,
+  });
 
   final List<_DistributionItem> items;
   final List<Color> colors;
+  final double availableWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +481,7 @@ class _DistributionChart extends StatelessWidget {
                 ? item.percentual
                 : _calculatePercentual(item.quantidade, totalValue);
             return SizedBox(
-              width: (MediaQuery.of(context).size.width - 120) / 2,
+              width: (availableWidth - 120) / 2,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [

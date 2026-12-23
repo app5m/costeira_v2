@@ -243,120 +243,126 @@ class _VendaParceriaFormPageState extends State<VendaParceriaFormPage> {
         return StatefulBuilder(
           builder: (sheet, setSheet) {
             return Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.of(sheet).viewInsets.bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Cadastrar comprador',
-                    style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 16),
+              padding: EdgeInsets.only(bottom: MediaQuery.of(sheet).viewInsets.bottom),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Cadastrar comprador',
+                        style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 16),
+                      ),
+                      const SizedBox(height: 12),
+                      if (erro != null) ...[
+                        Text(erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828), fontSize: 13)),
+                        const SizedBox(height: 8),
+                      ],
+                      CampoFinanceiro(
+                        rotulo: 'NOME',
+                        child: TextField(
+                          controller: nome,
+                          decoration: decoracaoCampo('Nome do comprador'),
+                          onChanged: (_) => setSheet(() => erro = null),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CampoFinanceiro(
+                        rotulo: 'CELULAR (OPCIONAL)',
+                        child: TextField(
+                          controller: celular,
+                          keyboardType: TextInputType.phone,
+                          decoration: decoracaoCampo('(00) 00000-0000'),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: salvando
+                            ? null
+                            : () async {
+                                if (nome.text.trim().isEmpty) {
+                                  setSheet(() => erro = 'Informe o nome.');
+                                  return;
+                                }
+                                setSheet(() {
+                                  salvando = true;
+                                  erro = null;
+                                });
+                                try {
+                                  final user = await SessionStorage.getUserSession();
+                                  if (user == null) throw ApiException('Usuário não autenticado.');
+                                  final farmId = await Modular.get<ResolveCurrentFarmId>()(userId: user.id);
+                                  if (farmId == null) throw ApiException('Selecione uma fazenda.');
+                                  final criado = await Modular.get<CreateParceiroUsecase>()(
+                                    ParceiroUpsertEntity(
+                                      kind: ParceiroKind.comprador,
+                                      appUsersId: user.id,
+                                      appFazendasId: farmId,
+                                      tipoPessoa: WSConstantes.tipoPessoaFisica,
+                                      nome: nome.text.trim(),
+                                      email: '',
+                                      celular: celular.text.trim(),
+                                      documento: '',
+                                      endereco: '-',
+                                      numero: 'S/N',
+                                    ),
+                                  );
+                                  if (!criado.isSuccess) throw ApiException(criado.message);
+                                  var cadastroId = criado.resourceId;
+                                  if (cadastroId == null || cadastroId <= 0) {
+                                    final lista = await Modular.get<GetParceirosUsecase>()(
+                                      ParceiroFilterEntity(
+                                        kind: ParceiroKind.comprador,
+                                        appUsersId: user.id,
+                                        appFazendasId: farmId,
+                                        nome: nome.text.trim(),
+                                      ),
+                                    );
+                                    cadastroId = lista.data
+                                        .where((p) => p.nome.trim().toLowerCase() == nome.text.trim().toLowerCase())
+                                        .firstOrNull
+                                        ?.id;
+                                  }
+                                  if (cadastroId == null || cadastroId <= 0) {
+                                    throw ApiException('Cadastro criado, mas o id não voltou.');
+                                  }
+                                  if (!sheet.mounted) return;
+                                  Navigator.pop(sheet, true);
+                                  if (!mounted) return;
+                                  await _carregarCompradores();
+                                  if (!mounted) return;
+                                  setState(() => _compradorId = cadastroId);
+                                  AppSnackBar.show(context: context, message: 'Comprador cadastrado.', isError: false);
+                                } on ApiException catch (error) {
+                                  setSheet(() {
+                                    salvando = false;
+                                    erro = error.message;
+                                  });
+                                } catch (error) {
+                                  setSheet(() {
+                                    salvando = false;
+                                    erro = error.toString();
+                                  });
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: MyColors.colorPrimary,
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        child: salvando
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                              )
+                            : const Text('Salvar', style: TextStyle(fontFamily: 'Montserrat')),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  if (erro != null) ...[
-                    Text(erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828), fontSize: 13)),
-                    const SizedBox(height: 8),
-                  ],
-                  CampoFinanceiro(
-                    rotulo: 'NOME',
-                    child: TextField(
-                      controller: nome,
-                      decoration: decoracaoCampo('Nome do comprador'),
-                      onChanged: (_) => setSheet(() => erro = null),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  CampoFinanceiro(
-                    rotulo: 'CELULAR (OPCIONAL)',
-                    child: TextField(
-                      controller: celular,
-                      keyboardType: TextInputType.phone,
-                      decoration: decoracaoCampo('(00) 00000-0000'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: salvando
-                        ? null
-                        : () async {
-                            if (nome.text.trim().isEmpty) {
-                              setSheet(() => erro = 'Informe o nome.');
-                              return;
-                            }
-                            setSheet(() {
-                              salvando = true;
-                              erro = null;
-                            });
-                            try {
-                              final user = await SessionStorage.getUserSession();
-                              if (user == null) throw ApiException('Usuário não autenticado.');
-                              final farmId = await Modular.get<ResolveCurrentFarmId>()(userId: user.id);
-                              if (farmId == null) throw ApiException('Selecione uma fazenda.');
-                              final criado = await Modular.get<CreateParceiroUsecase>()(
-                                ParceiroUpsertEntity(
-                                  kind: ParceiroKind.comprador,
-                                  appUsersId: user.id,
-                                  appFazendasId: farmId,
-                                  tipoPessoa: WSConstantes.tipoPessoaFisica,
-                                  nome: nome.text.trim(),
-                                  email: '',
-                                  celular: celular.text.trim(),
-                                  documento: '',
-                                  endereco: '-',
-                                  numero: 'S/N',
-                                ),
-                              );
-                              if (!criado.isSuccess) throw ApiException(criado.message);
-                              var cadastroId = criado.resourceId;
-                              if (cadastroId == null || cadastroId <= 0) {
-                                final lista = await Modular.get<GetParceirosUsecase>()(
-                                  ParceiroFilterEntity(
-                                    kind: ParceiroKind.comprador,
-                                    appUsersId: user.id,
-                                    appFazendasId: farmId,
-                                    nome: nome.text.trim(),
-                                  ),
-                                );
-                                cadastroId = lista.data
-                                    .where((p) => p.nome.trim().toLowerCase() == nome.text.trim().toLowerCase())
-                                    .firstOrNull
-                                    ?.id;
-                              }
-                              if (cadastroId == null || cadastroId <= 0) {
-                                throw ApiException('Cadastro criado, mas o id não voltou.');
-                              }
-                              if (!sheet.mounted) return;
-                              Navigator.pop(sheet, true);
-                              if (!mounted) return;
-                              await _carregarCompradores();
-                              if (!mounted) return;
-                              setState(() => _compradorId = cadastroId);
-                              AppSnackBar.show(context: context, message: 'Comprador cadastrado.', isError: false);
-                            } on ApiException catch (error) {
-                              setSheet(() {
-                                salvando = false;
-                                erro = error.message;
-                              });
-                            } catch (error) {
-                              setSheet(() {
-                                salvando = false;
-                                erro = error.toString();
-                              });
-                            }
-                          },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: MyColors.colorPrimary,
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    child: salvando
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                          )
-                        : const Text('Salvar', style: TextStyle(fontFamily: 'Montserrat')),
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -438,161 +444,165 @@ class _VendaParceriaFormPageState extends State<VendaParceriaFormPage> {
         title: Text('Registrar venda', style: estiloTituloAppBarPilha()),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _salvando ? null : widget.aoVoltar),
       ),
-      body: _carregando
-          ? const LoadingFinanceiro(altura: 280, rotulo: 'Carregando…')
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              children: [
-                if (_parceria != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Contrato ${_parceria!.codigo.isEmpty ? '#${_parceria!.id}' : _parceria!.codigo} · ${_parceria!.investidorNome}',
-                      style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A), fontSize: 12),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: _carregando
+            ? const LoadingFinanceiro(altura: 280, rotulo: 'Carregando…')
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  if (_parceria != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        'Contrato ${_parceria!.codigo.isEmpty ? '#${_parceria!.id}' : _parceria!.codigo} · ${_parceria!.investidorNome}',
+                        style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A), fontSize: 12),
+                      ),
                     ),
-                  ),
-                CampoFinanceiro(
-                  rotulo: 'DATA',
-                  child: TextField(
-                    controller: _data,
-                    inputFormatters: [_maskData],
-                    keyboardType: tecladoData,
-                    decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: _escolherData,
-                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  CampoFinanceiro(
+                    rotulo: 'DATA',
+                    child: TextField(
+                      controller: _data,
+                      inputFormatters: [_maskData],
+                      keyboardType: tecladoData,
+                      decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: _escolherData,
+                          icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'COMPRADOR',
-                  child: CampoEscolhaFinanceiro(
-                    valor: _compradores
-                            .where((c) => c.id == _compradorId)
-                            .map((c) => c.nome)
-                            .firstOrNull ??
-                        '',
-                    placeholder: 'Selecione ou cadastre o comprador',
-                    habilitado: true,
-                    onTap: _escolherComprador,
-                  ),
-                ),
-                if (_compradores.isEmpty) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _modalNovoComprador,
-                      icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-                      label: const Text('Cadastrar comprador', style: TextStyle(fontFamily: 'Montserrat')),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'COMPRADOR',
+                    child: CampoEscolhaFinanceiro(
+                      valor: _compradores
+                              .where((c) => c.id == _compradorId)
+                              .map((c) => c.nome)
+                              .firstOrNull ??
+                          '',
+                      placeholder: 'Selecione ou cadastre o comprador',
+                      habilitado: true,
+                      onTap: _escolherComprador,
                     ),
                   ),
-                ],
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'PREÇO POR KG VIVO',
-                  child: TextField(
-                    controller: _precoKg,
-                    keyboardType: tecladoMoeda,
-                    inputFormatters: [mascaraMoeda],
-                    decoration: decoracaoCampo('R\$ 0,00'),
+                  if (_compradores.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _modalNovoComprador,
+                        icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                        label: const Text('Cadastrar comprador', style: TextStyle(fontFamily: 'Montserrat')),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'PREÇO POR KG VIVO',
+                    child: TextField(
+                      controller: _precoKg,
+                      keyboardType: tecladoMoeda,
+                      inputFormatters: [mascaraMoeda],
+                      decoration: decoracaoCampo('R\$ 0,00'),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'FRETE (OPCIONAL)',
-                  child: TextField(
-                    controller: _frete,
-                    keyboardType: tecladoMoeda,
-                    inputFormatters: [mascaraMoeda],
-                    decoration: decoracaoCampo('R\$ 0,00'),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'FRETE (OPCIONAL)',
+                    child: TextField(
+                      controller: _frete,
+                      keyboardType: tecladoMoeda,
+                      inputFormatters: [mascaraMoeda],
+                      decoration: decoracaoCampo('R\$ 0,00'),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'COMISSÃO (OPCIONAL)',
-                  child: TextField(
-                    controller: _comissao,
-                    keyboardType: tecladoMoeda,
-                    inputFormatters: [mascaraMoeda],
-                    decoration: decoracaoCampo('R\$ 0,00'),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'COMISSÃO (OPCIONAL)',
+                    child: TextField(
+                      controller: _comissao,
+                      keyboardType: tecladoMoeda,
+                      inputFormatters: [mascaraMoeda],
+                      decoration: decoracaoCampo('R\$ 0,00'),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'OBS (OPCIONAL)',
-                  child: TextField(controller: _obs, decoration: decoracaoCampo('Observações')),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Animais',
-                  style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                const SizedBox(height: 8),
-                CampoEscolhaFinanceiro(
-                  valor: _resumoAnimais,
-                  placeholder: _disponiveis.isEmpty ? 'Sem animais no contrato' : 'Selecionar animais',
-                  habilitado: _disponiveis.isNotEmpty,
-                  onTap: _abrirSelecaoAnimais,
-                ),
-                if (_animaisEscolhidos.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  CartaoBranco(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < _animaisEscolhidos.length && i < 6; i++) ...[
-                          if (i > 0) const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _animaisEscolhidos[i].animal.brinco,
-                                  style: const TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'OBS (OPCIONAL)',
+                    child: TextField(controller: _obs, decoration: decoracaoCampo('Observações')),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Animais',
+                    style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
+                  ),
+                  const SizedBox(height: 8),
+                  CampoEscolhaFinanceiro(
+                    valor: _resumoAnimais,
+                    placeholder: _disponiveis.isEmpty ? 'Sem animais no contrato' : 'Selecionar animais',
+                    habilitado: _disponiveis.isNotEmpty,
+                    onTap: _abrirSelecaoAnimais,
+                  ),
+                  if (_animaisEscolhidos.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    CartaoBranco(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < _animaisEscolhidos.length && i < 6; i++) ...[
+                            if (i > 0) const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _animaisEscolhidos[i].animal.brinco,
+                                    style: const TextStyle(
+                                      fontFamily: 'Montserrat',
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Text(
-                                '${_animaisEscolhidos[i].peso == _animaisEscolhidos[i].peso.roundToDouble() ? _animaisEscolhidos[i].peso.toInt() : _animaisEscolhidos[i].peso.toStringAsFixed(2)} kg',
-                                style: const TextStyle(
-                                  fontFamily: 'Montserrat',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF313131),
+                                Text(
+                                  '${_animaisEscolhidos[i].peso == _animaisEscolhidos[i].peso.roundToDouble() ? _animaisEscolhidos[i].peso.toInt() : _animaisEscolhidos[i].peso.toStringAsFixed(2)} kg',
+                                  style: const TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF313131),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (_animaisEscolhidos.length > 6) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            '+${_animaisEscolhidos.length - 6} ${_animaisEscolhidos.length - 6 == 1 ? 'animal' : 'animais'}…',
-                            style: const TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: 12,
-                              color: Color(0xFF8A8A8A),
+                              ],
                             ),
-                          ),
+                          ],
+                          if (_animaisEscolhidos.length > 6) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '+${_animaisEscolhidos.length - 6} ${_animaisEscolhidos.length - 6 == 1 ? 'animal' : 'animais'}…',
+                              style: const TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 12,
+                                color: Color(0xFF8A8A8A),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: 16),
+                  BotaoPrimarioFinanceiro(
+                    rotulo: 'Salvar venda',
+                    carregando: _salvando,
+                    habilitado: _podeSalvar,
+                    onPressed: _salvar,
                   ),
                 ],
-                const SizedBox(height: 16),
-                BotaoPrimarioFinanceiro(
-                  rotulo: 'Salvar venda',
-                  carregando: _salvando,
-                  habilitado: _podeSalvar,
-                  onPressed: _salvar,
-                ),
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

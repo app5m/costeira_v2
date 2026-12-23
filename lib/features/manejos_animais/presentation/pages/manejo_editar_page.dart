@@ -3,6 +3,7 @@ import 'package:costeira/core/common/get_list/presentation/controllers/get_list_
 import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/animals/presentation/controllers/list_animal_lots_controller.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/insumos/domain/usecases/get_insumos_usecase.dart';
@@ -69,22 +70,24 @@ class _ManejoEditarPageState extends State<ManejoEditarPage> {
               ),
             ),
           ),
-          body: _controller.loading
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  children: [
-                    if (_controller.error != null) _erro(_controller.error!),
-                    _data(),
-                    ..._campos(),
-                    CustomButton(
-                      text: 'Atualizar',
-                      enabled: _controller.podeSalvar,
-                      isLoading: _controller.saving,
-                      onPressed: _salvar,
-                    ),
-                  ],
-                ),
+          body: SafeAreaPushed(
+            child: _controller.loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                    children: [
+                      if (_controller.error != null) _erro(_controller.error!),
+                      _data(),
+                      ..._campos(),
+                      CustomButton(
+                        text: 'Atualizar',
+                        enabled: _controller.podeSalvar,
+                        isLoading: _controller.saving,
+                        onPressed: _salvar,
+                      ),
+                    ],
+                  ),
+          ),
         );
       },
     );

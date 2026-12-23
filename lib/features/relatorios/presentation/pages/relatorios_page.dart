@@ -2,6 +2,7 @@ import 'package:costeira/core/api/api_client.dart';
 import 'package:costeira/core/api/api_exception.dart';
 import 'package:costeira/core/common/get_list/domain/usecases/get_list_usecase.dart';
 import 'package:costeira/core/components/app_snack.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
 import 'package:costeira/features/relatorios/domain/relatorio_models.dart';
 import 'package:costeira/features/relatorios/infra/data/relatorios_datasource.dart';
@@ -69,13 +70,15 @@ class _RelatoriosPageState extends State<RelatoriosPage> {
           },
         ),
       ),
-      body: aberta == null
-          ? _Hub(controller: controller)
-          : _Detalhe(
-              controller: controller,
-              chave: aberta,
-              onExportar: () => _exportar(aberta, bloco?.titulo ?? aberta),
-            ),
+      body: SafeAreaPushed(
+        child: aberta == null
+            ? _Hub(controller: controller)
+            : _Detalhe(
+                controller: controller,
+                chave: aberta,
+                onExportar: () => _exportar(aberta, bloco?.titulo ?? aberta),
+              ),
+      ),
     );
   }
 

@@ -70,6 +70,7 @@ class _ContratoDetalhePageState extends State<ContratoDetalhePage> with SingleTi
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Inativar contrato?', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -145,124 +146,128 @@ class _ContratoDetalhePageState extends State<ContratoDetalhePage> with SingleTi
               child: const Icon(Icons.add),
             )
           : null,
-      body: parceria == null && loja.carregandoParcerias
-          ? const LoadingFinanceiro(altura: 280, rotulo: 'Carregando contrato…')
-          : parceria == null
-              ? const Center(
-                  child: Text(
-                    'Contrato não encontrado.',
-                    style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)),
-                  ),
-                )
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: CartaoBranco(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    parceria.investidorNome.isEmpty
-                                        ? 'Investidor #${parceria.investidorId}'
-                                        : parceria.investidorNome,
-                                    style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: parceria == null && loja.carregandoParcerias
+            ? const LoadingFinanceiro(altura: 280, rotulo: 'Carregando contrato…')
+            : parceria == null
+                ? const Center(
+                    child: Text(
+                      'Contrato não encontrado.',
+                      style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: CartaoBranco(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      parceria.investidorNome.isEmpty
+                                          ? 'Investidor #${parceria.investidorId}'
+                                          : parceria.investidorNome,
+                                      style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
+                                    ),
                                   ),
-                                ),
-                                FlagStatusFinanceiro(
-                                  rotulo: parceria.ativo ? 'Ativo' : 'Inativo',
-                                  positivo: parceria.ativo,
-                                ),
-                                // Web: AppBar omitido — mesma ação do ícone de bloqueio no mobile.
-                                if (kIsWeb && parceria.ativo)
-                                  IconButton(
-                                    onPressed: _inativando ? null : () => _inativar(parceria),
-                                    icon: const Icon(Icons.block, color: Color(0xFF8A8A8A)),
-                                    tooltip: 'Inativar contrato',
-                                    visualDensity: VisualDensity.compact,
+                                  FlagStatusFinanceiro(
+                                    rotulo: parceria.ativo ? 'Ativo' : 'Inativo',
+                                    positivo: parceria.ativo,
                                   ),
+                                  // Web: AppBar omitido — mesma ação do ícone de bloqueio no mobile.
+                                  if (kIsWeb && parceria.ativo)
+                                    IconButton(
+                                      onPressed: _inativando ? null : () => _inativar(parceria),
+                                      icon: const Icon(Icons.block, color: Color(0xFF8A8A8A)),
+                                      tooltip: 'Inativar contrato',
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Início ${parceria.dataInicio}${parceria.dataFim == null || parceria.dataFim!.isEmpty ? '' : ' · Fim ${parceria.dataFim}'}',
+                                style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Custo ${_pct(parceria.percentualCusto)} · Ganho ${_pct(parceria.percentualGanho)}',
+                                style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                              ),
+                              if (parceria.periodoVencido) ...[
+                                const SizedBox(height: 10),
+                                AvisoPeriodoVencido(dataFim: parceria.dataFim),
                               ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Início ${parceria.dataInicio}${parceria.dataFim == null || parceria.dataFim!.isEmpty ? '' : ' · Fim ${parceria.dataFim}'}',
-                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Custo ${_pct(parceria.percentualCusto)} · Ganho ${_pct(parceria.percentualGanho)}',
-                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-                            ),
-                            if (parceria.periodoVencido) ...[
                               const SizedBox(height: 10),
-                              AvisoPeriodoVencido(dataFim: parceria.dataFim),
+                              Text(
+                                '${parceria.qtdAnimais} ${parceria.qtdAnimais == 1 ? 'animal' : 'animais'} · ${parceria.entradas.length} ${parceria.entradas.length == 1 ? 'entrada' : 'entradas'}',
+                                style: const TextStyle(
+                                  fontFamily: 'Montserrat',
+                                  fontWeight: FontWeight.w700,
+                                  color: MyColors.colorPrimary,
+                                ),
+                              ),
                             ],
-                            const SizedBox(height: 10),
-                            Text(
-                              '${parceria.qtdAnimais} ${parceria.qtdAnimais == 1 ? 'animal' : 'animais'} · ${parceria.entradas.length} ${parceria.entradas.length == 1 ? 'entrada' : 'entradas'}',
-                              style: const TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontWeight: FontWeight.w700,
-                                color: MyColors.colorPrimary,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _AbaOpcao(
+                                label: 'Entradas',
+                                selected: _tabs.index == 0,
+                                onTap: () => _tabs.animateTo(0),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _AbaOpcao(
+                                label: 'Financeiro',
+                                selected: _tabs.index == 1,
+                                onTap: () => _tabs.animateTo(1),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _AbaOpcao(
-                              label: 'Entradas',
-                              selected: _tabs.index == 0,
-                              onTap: () => _tabs.animateTo(0),
+                      Expanded(
+                        child: TabBarView(
+                          controller: _tabs,
+                          children: [
+                            _AbaEntradas(
+                              parceria: parceria,
+                              carregando: loja.carregandoParcerias,
+                              abertos: _abertos,
+                              aoAlternar: (id) => setState(() {
+                                if (_abertos.contains(id)) {
+                                  _abertos.remove(id);
+                                } else {
+                                  _abertos.add(id);
+                                }
+                              }),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _AbaOpcao(
-                              label: 'Financeiro',
-                              selected: _tabs.index == 1,
-                              onTap: () => _tabs.animateTo(1),
+                            _AbaFinanceiro(
+                              parceria: parceria,
+                              carregando: loja.carregandoParcerias,
+                              aoDespesas: widget.aoDespesas,
+                              aoVendas: widget.aoVendas,
+                              aoBaixaTitulo: widget.aoBaixaTitulo,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabs,
-                        children: [
-                          _AbaEntradas(
-                            parceria: parceria,
-                            carregando: loja.carregandoParcerias,
-                            abertos: _abertos,
-                            aoAlternar: (id) => setState(() {
-                              if (_abertos.contains(id)) {
-                                _abertos.remove(id);
-                              } else {
-                                _abertos.add(id);
-                              }
-                            }),
-                          ),
-                          _AbaFinanceiro(
-                            parceria: parceria,
-                            carregando: loja.carregandoParcerias,
-                            aoDespesas: widget.aoDespesas,
-                            aoVendas: widget.aoVendas,
-                            aoBaixaTitulo: widget.aoBaixaTitulo,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+      ),
     );
   }
 }

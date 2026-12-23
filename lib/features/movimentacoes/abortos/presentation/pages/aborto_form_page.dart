@@ -149,7 +149,9 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
               ),
             ),
           ),
-          body: SingleChildScrollView(
+          body: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,6 +250,7 @@ class _AbortoFormPageState extends State<AbortoFormPage> {
                 const SizedBox(height: 80),
               ],
             ),
+          ),
           ),
         );
       },

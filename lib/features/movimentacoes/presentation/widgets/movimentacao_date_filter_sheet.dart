@@ -92,6 +92,7 @@ class _MovimentacaoDateFilterSheetState
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height < 500;
     return SafeArea(
       child: Container(
         decoration: const BoxDecoration(
@@ -102,86 +103,88 @@ class _MovimentacaoDateFilterSheetState
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
-            top: 20,
-            bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+            top: compact ? 12 : 20,
+            bottom: (compact ? 8 : 24) + MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Modular.to.pop(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: Color(0xFF313131),
-                    ),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Filtrar',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Modular.to.pop(),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new,
                         color: Color(0xFF313131),
-                        fontSize: 20,
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _DateField(
-                label: 'Data inicial',
-                controller: _dataInController,
-                onTap: () => _pickDate(controller: _dataInController),
-              ),
-              const SizedBox(height: 24),
-              _DateField(
-                label: 'Data final',
-                controller: _dataOutController,
-                onTap: () => _pickDate(controller: _dataOutController),
-              ),
-              const SizedBox(height: 32),
-              CustomButton(
-                onPressed: () {
-                  Modular.to.pop(
-                    MovimentacaoDateFilterResult(
-                      dataIn: _currentDataIn,
-                      dataOut: _currentDataOut,
-                      shouldClear: false,
+                    const Expanded(
+                      child: Text(
+                        'Filtrar',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF313131),
+                          fontSize: 20,
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  );
-                },
-                text: 'Filtrar',
-                enabled: _canApply,
-                height: 56,
-                borderRadius: 16,
-              ),
-              const SizedBox(height: 12),
-              CustomButton(
-                onPressed: () {
-                  Modular.to.pop(
-                    const MovimentacaoDateFilterResult(
-                      dataIn: null,
-                      dataOut: null,
-                      shouldClear: true,
-                    ),
-                  );
-                },
-                text: 'Limpar',
-                enabled: _canClear,
-                backgroundColor: Colors.white,
-                disabledColor: Colors.white,
-                textColor: MyColors.colorPrimary,
-                disabledTextColor: MyColors.gray,
-                borderColor: MyColors.colorPrimary,
-                height: 56,
-                borderRadius: 16,
-              ),
-            ],
+                    const SizedBox(width: 48),
+                  ],
+                ),
+                SizedBox(height: compact ? 12 : 24),
+                _DateField(
+                  label: 'Data inicial',
+                  controller: _dataInController,
+                  onTap: () => _pickDate(controller: _dataInController),
+                ),
+                SizedBox(height: compact ? 12 : 24),
+                _DateField(
+                  label: 'Data final',
+                  controller: _dataOutController,
+                  onTap: () => _pickDate(controller: _dataOutController),
+                ),
+                SizedBox(height: compact ? 16 : 32),
+                CustomButton(
+                  onPressed: () {
+                    Modular.to.pop(
+                      MovimentacaoDateFilterResult(
+                        dataIn: _currentDataIn,
+                        dataOut: _currentDataOut,
+                        shouldClear: false,
+                      ),
+                    );
+                  },
+                  text: 'Filtrar',
+                  enabled: _canApply,
+                  height: 56,
+                  borderRadius: 16,
+                ),
+                const SizedBox(height: 12),
+                CustomButton(
+                  onPressed: () {
+                    Modular.to.pop(
+                      const MovimentacaoDateFilterResult(
+                        dataIn: null,
+                        dataOut: null,
+                        shouldClear: true,
+                      ),
+                    );
+                  },
+                  text: 'Limpar',
+                  enabled: _canClear,
+                  backgroundColor: Colors.white,
+                  disabledColor: Colors.white,
+                  textColor: MyColors.colorPrimary,
+                  disabledTextColor: MyColors.gray,
+                  borderColor: MyColors.colorPrimary,
+                  height: 56,
+                  borderRadius: 16,
+                ),
+              ],
+            ),
           ),
         ),
       ),

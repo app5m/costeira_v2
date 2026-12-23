@@ -894,7 +894,10 @@ class RodapeAcoesFinanceiro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final teclado = MediaQuery.of(context).viewInsets.bottom;
-    final ladoALado = emLinha ?? (kIsWeb && filhos.length > 1);
+    // Teclado em tela baixa (Duo fechado em paisagem): rodapé compacto.
+    final compacto = !kIsWeb && teclado > 0 && MediaQuery.sizeOf(context).height < 500;
+    final ladoALado = emLinha ?? ((kIsWeb || compacto) && filhos.length > 1);
+    final respiro = compacto ? 6.0 : 12.0;
     return Material(
       color: Colors.white,
       elevation: 10,
@@ -902,7 +905,7 @@ class RodapeAcoesFinanceiro extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + teclado),
+          padding: EdgeInsets.fromLTRB(16, respiro, 16, respiro + teclado),
           child: ladoALado
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1175,6 +1178,7 @@ class ContextoFinanceiroFiltros extends StatelessWidget {
     final escolhido = await showModalBottomSheet<AgriculturalYearRange>(
       context: context,
       backgroundColor: Colors.white,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1188,14 +1192,21 @@ class ContextoFinanceiroFiltros extends StatelessWidget {
               children: [
                 const Text('Ano agrícola', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(height: 12),
-                for (final ano in anos) ...[
-                  _OpcaoContexto(
-                    titulo: ano.label,
-                    selecionada: ano.label == loja.anoAgricola?.label,
-                    onTap: () => Navigator.pop(sheet, ano),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: anos.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, index) {
+                      final ano = anos[index];
+                      return _OpcaoContexto(
+                        titulo: ano.label,
+                        selecionada: ano.label == loja.anoAgricola?.label,
+                        onTap: () => Navigator.pop(sheet, ano),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 8),
-                ],
+                ),
               ],
             ),
           ),

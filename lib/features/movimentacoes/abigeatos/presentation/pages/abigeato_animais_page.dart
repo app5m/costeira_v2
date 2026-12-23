@@ -41,7 +41,10 @@ class AbigeatoAnimaisPage extends StatelessWidget {
               ),
             ),
           ),
-          body: body,
+          body: SafeArea(
+            top: false,
+            child: body,
+          ),
         );
       },
     );

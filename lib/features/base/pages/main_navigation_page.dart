@@ -457,16 +457,20 @@ class _MainNavigationPageState extends State<MainNavigationPage>
           const SizedBox(width: 8),
         ],
       ),
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: (page) {
-          setState(() {
-            _selectedIndex = page;
-            _rememberActiveSlug(tabs[page].slug);
-          });
-        },
-        children: [for (final tab in tabs) _pageFor(tab)],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: PageView(
+          controller: _pageController,
+          physics: const NeverScrollableScrollPhysics(),
+          onPageChanged: (page) {
+            setState(() {
+              _selectedIndex = page;
+              _rememberActiveSlug(tabs[page].slug);
+            });
+          },
+          children: [for (final tab in tabs) _pageFor(tab)],
+        ),
       ),
       floatingActionButton: current.slug == MenuSlug.dashboard
           ? const DashboardQuickActions()
@@ -949,18 +953,22 @@ class _MainNavigationPageState extends State<MainNavigationPage>
           ),
         ],
       ),
-      body: Center(
-        child: _menusController.loaded
-            ? const Text(
-                'Nenhum menu de navegação disponível.',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF8A8A8A),
-                ),
-              )
-            : const CircularProgressIndicator(),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Center(
+          child: _menusController.loaded
+              ? const Text(
+                  'Nenhum menu de navegação disponível.',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8A8A8A),
+                  ),
+                )
+              : const CircularProgressIndicator(),
+        ),
       ),
     );
   }

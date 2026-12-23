@@ -77,6 +77,8 @@ class _LotesPageState extends State<LotesPage> {
     await showModalBottomSheet<void>(
       backgroundColor: Colors.white,
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
@@ -153,32 +155,35 @@ class _LotesPageState extends State<LotesPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        width: MediaQuery.of(context).size.width - 40,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _pageController.isDeleting
-                              ? null
-                              : () async {
-                                  final action = await _pageController.deleteLot(lot);
-                                  if (!mounted || !modalContext.mounted) {
-                                    return;
-                                  }
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _pageController.isDeleting
+                                ? null
+                                : () async {
+                                    final action = await _pageController.deleteLot(lot);
+                                    if (!mounted || !modalContext.mounted) {
+                                      return;
+                                    }
 
-                                  if (action.isSuccess) {
-                                    Modular.to.pop();
-                                  }
-                                  _showMessage(action.message, isError: !action.isSuccess);
-                                },
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            side: const BorderSide(color: Colors.red),
-                            elevation: 0,
-                            backgroundColor: Colors.transparent,
-                          ),
-                          child: Text(
-                            _pageController.isDeleting ? 'Excluindo...' : 'Excluir',
-                            style: const TextStyle(color: Colors.red),
+                                    if (action.isSuccess) {
+                                      Modular.to.pop();
+                                    }
+                                    _showMessage(action.message, isError: !action.isSuccess);
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              side: const BorderSide(color: Colors.red),
+                              elevation: 0,
+                              backgroundColor: Colors.transparent,
+                            ),
+                            child: Text(
+                              _pageController.isDeleting ? 'Excluindo...' : 'Excluir',
+                              style: const TextStyle(color: Colors.red),
+                            ),
                           ),
                         ),
                       ),
@@ -344,7 +349,7 @@ class _LotesPageState extends State<LotesPage> {
 
   Widget _buildLotCard(AnimalLotEntity lot) {
     return Container(
-      width: MediaQuery.of(context).size.width - 40,
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8, left: 20, right: 20),
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
@@ -359,32 +364,35 @@ class _LotesPageState extends State<LotesPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                'Lote:',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Color(0xFF8C8C8C),
-                  fontSize: 12,
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  'Lote:',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF8C8C8C),
+                    fontSize: 12,
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                lot.nome,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF313131),
-                  fontSize: 14,
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w600,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    lot.nome,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF313131),
+                      fontSize: 14,
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,

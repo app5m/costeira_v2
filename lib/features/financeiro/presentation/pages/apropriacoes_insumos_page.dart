@@ -25,29 +25,33 @@ class ApropriacoesInsumosPage extends StatelessWidget {
           style: const TextStyle(fontFamily: 'Montserrat', fontSize: 15),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: [
-          if (loja.carregandoApropriacoesInsumos &&
-              loja.apropriacoesInsumos.isEmpty)
-            const LoadingFinanceiro(altura: 160, rotulo: 'Carregando…')
-          else if (loja.apropriacoesInsumos.isEmpty)
-            const CartaoBranco(
-              child: Text(
-                'Nenhuma apropriação de insumo neste mês.',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: Color(0xFF8692A8),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          children: [
+            if (loja.carregandoApropriacoesInsumos &&
+                loja.apropriacoesInsumos.isEmpty)
+              const LoadingFinanceiro(altura: 160, rotulo: 'Carregando…')
+            else if (loja.apropriacoesInsumos.isEmpty)
+              const CartaoBranco(
+                child: Text(
+                  'Nenhuma apropriação de insumo neste mês.',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    color: Color(0xFF8692A8),
+                  ),
                 ),
-              ),
-            )
-          else
-            for (final item in loja.apropriacoesInsumos)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: CartaoBranco(child: ApropriacaoInsumoTile(item: item)),
-              ),
-        ],
+              )
+            else
+              for (final item in loja.apropriacoesInsumos)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CartaoBranco(child: ApropriacaoInsumoTile(item: item)),
+                ),
+          ],
+        ),
       ),
     );
   }

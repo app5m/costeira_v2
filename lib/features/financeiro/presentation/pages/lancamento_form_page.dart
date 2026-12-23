@@ -616,305 +616,309 @@ class _LancamentoFormPageState extends State<LancamentoFormPage> {
         ),
         leading: IconButton(onPressed: ocupado ? null : widget.aoFechar, icon: const Icon(Icons.arrow_back)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          if (loja.erro != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(loja.erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828), fontSize: 12)),
-            ),
-          _accordion(
-            id: 'tipo',
-            titulo: _tipo == null ? 'Classificação' : 'Classificação · $_tipo',
-            completo: _tipo != null,
-            child: Column(
-              children: [
-                for (final tipo in tiposLancamento)
-                  OpcaoCartaoFinanceiro(
-                    titulo: tipo.rotulo,
-                    subtitulo: tipo.travado ? 'Em breve' : null,
-                    icone: iconeTipoLancamento(tipo.id),
-                    corAccent: corTipoLancamento(tipo.id),
-                    selecionado: _tipo == tipo.rotulo,
-                    travado: tipo.travado,
-                    aoToque: tipo.travado
-                        ? () => avisoDesenvolvimento(context)
-                        : () => setState(() {
-                            _tipo = tipo.rotulo;
-                            _classificacaoId = null;
-                            _rubricaId = null;
-                            _limparBens();
-                            _aberto = 'categoria';
-                          }),
-                  ),
-              ],
-            ),
-          ),
-          _accordion(
-            id: 'categoria',
-            titulo: classificacao == null ? 'Categoria' : 'Categoria · ${classificacao.nome}',
-            completo: _classificacaoId != null,
-            child: Column(
-              children: [
-                if (_tipoApi == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Escolha a classificação primeiro.',
-                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
-                    ),
-                  )
-                else if (manuais.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Nenhuma categoria disponível para este tipo.',
-                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
-                    ),
-                  )
-                else
-                  for (final item in manuais)
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            if (loja.erro != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(loja.erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828), fontSize: 12)),
+              ),
+            _accordion(
+              id: 'tipo',
+              titulo: _tipo == null ? 'Classificação' : 'Classificação · $_tipo',
+              completo: _tipo != null,
+              child: Column(
+                children: [
+                  for (final tipo in tiposLancamento)
                     OpcaoCartaoFinanceiro(
-                      titulo: item.nome,
-                      subtitulo: item.exigeCentro ? 'Exige centro de custo' : null,
-                      icone: iconePorTextoFinanceiro(item.nome),
-                      selecionado: _classificacaoId == item.id,
-                      aoToque: () {
-                        setState(() {
-                          _classificacaoId = item.id;
-                          _rubricaId = null;
-                          _distribuir = false;
-                          _centroId = null;
-                          _limparRateios();
-                          _limparBens();
-                          if (item.ehCapex) {
-                            _bens.add(_BemCampo());
-                          }
-                          _aberto = 'rubrica';
-                        });
-                      },
+                      titulo: tipo.rotulo,
+                      subtitulo: tipo.travado ? 'Em breve' : null,
+                      icone: iconeTipoLancamento(tipo.id),
+                      corAccent: corTipoLancamento(tipo.id),
+                      selecionado: _tipo == tipo.rotulo,
+                      travado: tipo.travado,
+                      aoToque: tipo.travado
+                          ? () => avisoDesenvolvimento(context)
+                          : () => setState(() {
+                              _tipo = tipo.rotulo;
+                              _classificacaoId = null;
+                              _rubricaId = null;
+                              _limparBens();
+                              _aberto = 'categoria';
+                            }),
                     ),
-              ],
-            ),
-          ),
-          _accordion(
-            id: 'rubrica',
-            titulo: rubrica == null ? 'Rubrica' : 'Rubrica · ${rubrica.nome}',
-            completo: _rubricaId != null,
-            child: Column(
-              children: [
-                if (_classificacaoId == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Escolha a categoria primeiro.',
-                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
-                    ),
-                  )
-                else if (rubricas.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Nenhuma rubrica nesta categoria.',
-                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
-                    ),
-                  )
-                else
-                  for (final item in rubricas)
-                    OpcaoCartaoFinanceiro(
-                      titulo: item.nome,
-                      icone: iconePorTextoFinanceiro(item.nome),
-                      selecionado: _rubricaId == item.id,
-                      aoToque: () => setState(() {
-                        _rubricaId = item.id;
-                        _aberto = 'dados';
-                      }),
-                    ),
-              ],
-            ),
-          ),
-          _accordion(
-            id: 'dados',
-            titulo: 'Dados do lançamento',
-            completo: _descricao.text.trim().isNotEmpty && _erroCompetencia() == null,
-            child: Column(
-              children: [
-                CampoFinanceiro(
-                  rotulo: 'COMPETÊNCIA',
-                  child: TextField(
-                    controller: _competencia,
-                    keyboardType: tecladoData,
-                    inputFormatters: [_mascaraCompetencia],
-                    decoration: decoracaoCampo('dd/MM/aaaa').copyWith(
-                      suffixIcon: IconButton(
-                        tooltip: 'Escolher data',
-                        onPressed: _escolherCompetencia,
-                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                      ),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'VENCIMENTO',
-                  child: TextField(
-                    controller: _vencimento,
-                    keyboardType: tecladoData,
-                    inputFormatters: [_mascaraVencimento],
-                    decoration: decoracaoCampo('dd/MM/aaaa').copyWith(
-                      suffixIcon: IconButton(
-                        tooltip: 'Escolher data',
-                        onPressed: _escolherVencimento,
-                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                      ),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'VALOR',
-                  child: TextField(
-                    controller: _valor,
-                    keyboardType: tecladoMoeda,
-                    inputFormatters: const [mascaraMoeda],
-                    decoration: decoracaoCampo(r'R$ 0,00'),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(rotulo: 'DESCRIÇÃO', child: TextField(controller: _descricao, decoration: decoracaoCampo(''))),
-                const SizedBox(height: 12),
-                CampoFinanceiro(rotulo: 'DOCUMENTO', child: TextField(controller: _documento, decoration: decoracaoCampo('Opcional'))),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'QUANTIDADE',
-                  child: TextField(
-                    controller: _quantidade,
-                    keyboardType: tecladoMoeda,
-                    inputFormatters: [mascaraPercentual],
-                    decoration: decoracaoCampo('Opcional'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(rotulo: 'UNIDADE', child: TextField(controller: _unidade, decoration: decoracaoCampo('Opcional'))),
-              ],
-            ),
-          ),
-          _accordion(
-            id: 'parte',
-            titulo: parteAtual == null ? 'Fornecedor ou comprador' : 'Parte · ${parteAtual.nome}',
-            completo: _parteId != null ? true : null,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (partes.isEmpty)
-                  EstadoAcaoFinanceiro(
-                    icone: Icons.handshake_outlined,
-                    mensagem:
-                        'Nenhum fornecedor ou comprador vinculado. Cadastre um para este lançamento.',
-                    rotuloBotao: 'Cadastrar fornecedor ou comprador',
-                    botaoPrimario: true,
-                    onPressed: () => _modalNovaParte(loja),
-                  )
-                else ...[
-                  for (final parte in partes)
-                    OpcaoCartaoFinanceiro(
-                      titulo: parte.nome,
-                      subtitulo: parte.papel.isEmpty
-                          ? null
-                          : '${parte.papel[0].toUpperCase()}${parte.papel.substring(1)}',
-                      icone: parte.papel.toLowerCase().contains('comprador')
-                          ? Icons.storefront_outlined
-                          : Icons.local_shipping_outlined,
-                      selecionado: _parteId == parte.id,
-                      aoToque: () => setState(() => _parteId = parte.id),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: () => _modalNovaParte(loja),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(46),
-                      side: const BorderSide(color: MyColors.colorPrimary),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: const Icon(Icons.add, color: MyColors.colorPrimary, size: 18),
-                    label: const Text(
-                      'Adicionar outro',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w600,
-                        color: MyColors.colorPrimary,
-                      ),
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-          if (classificacao?.ehCapex == true)
             _accordion(
-              id: 'bens',
-              titulo: _bens.isEmpty
-                  ? 'Bens'
-                  : 'Bens · ${_bens.length} ${_bens.length == 1 ? 'item' : 'itens'}',
-              completo: _bensCompletos,
-              child: _secaoBens(),
+              id: 'categoria',
+              titulo: classificacao == null ? 'Categoria' : 'Categoria · ${classificacao.nome}',
+              completo: _classificacaoId != null,
+              child: Column(
+                children: [
+                  if (_tipoApi == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Escolha a classificação primeiro.',
+                        style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
+                      ),
+                    )
+                  else if (manuais.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Nenhuma categoria disponível para este tipo.',
+                        style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
+                      ),
+                    )
+                  else
+                    for (final item in manuais)
+                      OpcaoCartaoFinanceiro(
+                        titulo: item.nome,
+                        subtitulo: item.exigeCentro ? 'Exige centro de custo' : null,
+                        icone: iconePorTextoFinanceiro(item.nome),
+                        selecionado: _classificacaoId == item.id,
+                        aoToque: () {
+                          setState(() {
+                            _classificacaoId = item.id;
+                            _rubricaId = null;
+                            _distribuir = false;
+                            _centroId = null;
+                            _limparRateios();
+                            _limparBens();
+                            if (item.ehCapex) {
+                              _bens.add(_BemCampo());
+                            }
+                            _aberto = 'rubrica';
+                          });
+                        },
+                      ),
+                ],
+              ),
             ),
-          if (_classificacaoId != null)
             _accordion(
-              id: 'alocacao',
-              titulo: _distribuir ? 'Alocação · Distribuir' : 'Alocação · Um centro',
-              completo: classificacao?.exigeCentro != true
-                  ? null
-                  : (_distribuir ? _somaPercentualRateio > 99.9 && _rateios.isNotEmpty : _centroId != null),
-              child: _secaoAlocacao(loja),
+              id: 'rubrica',
+              titulo: rubrica == null ? 'Rubrica' : 'Rubrica · ${rubrica.nome}',
+              completo: _rubricaId != null,
+              child: Column(
+                children: [
+                  if (_classificacaoId == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Escolha a categoria primeiro.',
+                        style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
+                      ),
+                    )
+                  else if (rubricas.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Nenhuma rubrica nesta categoria.',
+                        style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
+                      ),
+                    )
+                  else
+                    for (final item in rubricas)
+                      OpcaoCartaoFinanceiro(
+                        titulo: item.nome,
+                        icone: iconePorTextoFinanceiro(item.nome),
+                        selecionado: _rubricaId == item.id,
+                        aoToque: () => setState(() {
+                          _rubricaId = item.id;
+                          _aberto = 'dados';
+                        }),
+                      ),
+                ],
+              ),
             ),
-          _secaoAnimais(loja),
-          _accordion(
-            id: 'pagamento',
-            titulo: _pago ? 'Pagamento · Já foi pago' : 'Pagamento · Pendente',
-            completo: !_pago || _contaId != null,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Já foi pago?', style: TextStyle(fontFamily: 'Montserrat', fontSize: 14)),
-                  subtitle: Text(
-                    _pago ? 'A baixa entra junto com o salvamento.' : 'Sem pagamento, ficará pendente.',
-                    style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12),
+            _accordion(
+              id: 'dados',
+              titulo: 'Dados do lançamento',
+              completo: _descricao.text.trim().isNotEmpty && _erroCompetencia() == null,
+              child: Column(
+                children: [
+                  CampoFinanceiro(
+                    rotulo: 'COMPETÊNCIA',
+                    child: TextField(
+                      controller: _competencia,
+                      keyboardType: tecladoData,
+                      inputFormatters: [_mascaraCompetencia],
+                      decoration: decoracaoCampo('dd/MM/aaaa').copyWith(
+                        suffixIcon: IconButton(
+                          tooltip: 'Escolher data',
+                          onPressed: _escolherCompetencia,
+                          icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
                   ),
-                  value: _pago,
-                  activeThumbColor: MyColors.colorPrimary,
-                  onChanged: (valor) => setState(() => _pago = valor),
-                ),
-                if (_pago) ...[
-                  if (contasAtivas.isEmpty)
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'VENCIMENTO',
+                    child: TextField(
+                      controller: _vencimento,
+                      keyboardType: tecladoData,
+                      inputFormatters: [_mascaraVencimento],
+                      decoration: decoracaoCampo('dd/MM/aaaa').copyWith(
+                        suffixIcon: IconButton(
+                          tooltip: 'Escolher data',
+                          onPressed: _escolherVencimento,
+                          icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'VALOR',
+                    child: TextField(
+                      controller: _valor,
+                      keyboardType: tecladoMoeda,
+                      inputFormatters: const [mascaraMoeda],
+                      decoration: decoracaoCampo(r'R$ 0,00'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(rotulo: 'DESCRIÇÃO', child: TextField(controller: _descricao, decoration: decoracaoCampo(''))),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(rotulo: 'DOCUMENTO', child: TextField(controller: _documento, decoration: decoracaoCampo('Opcional'))),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'QUANTIDADE',
+                    child: TextField(
+                      controller: _quantidade,
+                      keyboardType: tecladoMoeda,
+                      inputFormatters: [mascaraPercentual],
+                      decoration: decoracaoCampo('Opcional'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(rotulo: 'UNIDADE', child: TextField(controller: _unidade, decoration: decoracaoCampo('Opcional'))),
+                ],
+              ),
+            ),
+            _accordion(
+              id: 'parte',
+              titulo: parteAtual == null ? 'Fornecedor ou comprador' : 'Parte · ${parteAtual.nome}',
+              completo: _parteId != null ? true : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (partes.isEmpty)
                     EstadoAcaoFinanceiro(
-                      icone: Icons.account_balance_outlined,
-                      mensagem: 'Nenhuma conta ativa nesta fazenda.',
-                      rotuloBotao: 'Adicionar conta',
+                      icone: Icons.handshake_outlined,
+                      mensagem:
+                          'Nenhum fornecedor ou comprador vinculado. Cadastre um para este lançamento.',
+                      rotuloBotao: 'Cadastrar fornecedor ou comprador',
                       botaoPrimario: true,
-                      onPressed: () => _modalNovaConta(loja),
+                      onPressed: () => _modalNovaParte(loja),
                     )
                   else ...[
-                    SeletorContaFinanceiro(
-                      contas: contasAtivas,
-                      selecionada: contasAtivas.where((c) => c.id == _contaId).firstOrNull,
-                      onChanged: (conta) => setState(() => _contaId = conta.id),
-                    ),
-                    TextButton(
-                      onPressed: () => _modalNovaConta(loja),
-                      child: const Text('Adicionar outra conta', style: TextStyle(fontFamily: 'Montserrat')),
+                    for (final parte in partes)
+                      OpcaoCartaoFinanceiro(
+                        titulo: parte.nome,
+                        subtitulo: parte.papel.isEmpty
+                            ? null
+                            : '${parte.papel[0].toUpperCase()}${parte.papel.substring(1)}',
+                        icone: parte.papel.toLowerCase().contains('comprador')
+                            ? Icons.storefront_outlined
+                            : Icons.local_shipping_outlined,
+                        selecionado: _parteId == parte.id,
+                        aoToque: () => setState(() => _parteId = parte.id),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: () => _modalNovaParte(loja),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        side: const BorderSide(color: MyColors.colorPrimary),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.add, color: MyColors.colorPrimary, size: 18),
+                      label: const Text(
+                        'Adicionar outro',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w600,
+                          color: MyColors.colorPrimary,
+                        ),
+                      ),
                     ),
                   ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            if (classificacao?.ehCapex == true)
+              _accordion(
+                id: 'bens',
+                titulo: _bens.isEmpty
+                    ? 'Bens'
+                    : 'Bens · ${_bens.length} ${_bens.length == 1 ? 'item' : 'itens'}',
+                completo: _bensCompletos,
+                child: _secaoBens(),
+              ),
+            if (_classificacaoId != null)
+              _accordion(
+                id: 'alocacao',
+                titulo: _distribuir ? 'Alocação · Distribuir' : 'Alocação · Um centro',
+                completo: classificacao?.exigeCentro != true
+                    ? null
+                    : (_distribuir ? _somaPercentualRateio > 99.9 && _rateios.isNotEmpty : _centroId != null),
+                child: _secaoAlocacao(loja),
+              ),
+            _secaoAnimais(loja),
+            _accordion(
+              id: 'pagamento',
+              titulo: _pago ? 'Pagamento · Já foi pago' : 'Pagamento · Pendente',
+              completo: !_pago || _contaId != null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Já foi pago?', style: TextStyle(fontFamily: 'Montserrat', fontSize: 14)),
+                    subtitle: Text(
+                      _pago ? 'A baixa entra junto com o salvamento.' : 'Sem pagamento, ficará pendente.',
+                      style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12),
+                    ),
+                    value: _pago,
+                    activeThumbColor: MyColors.colorPrimary,
+                    onChanged: (valor) => setState(() => _pago = valor),
+                  ),
+                  if (_pago) ...[
+                    if (contasAtivas.isEmpty)
+                      EstadoAcaoFinanceiro(
+                        icone: Icons.account_balance_outlined,
+                        mensagem: 'Nenhuma conta ativa nesta fazenda.',
+                        rotuloBotao: 'Adicionar conta',
+                        botaoPrimario: true,
+                        onPressed: () => _modalNovaConta(loja),
+                      )
+                    else ...[
+                      SeletorContaFinanceiro(
+                        contas: contasAtivas,
+                        selecionada: contasAtivas.where((c) => c.id == _contaId).firstOrNull,
+                        onChanged: (conta) => setState(() => _contaId = conta.id),
+                      ),
+                      TextButton(
+                        onPressed: () => _modalNovaConta(loja),
+                        child: const Text('Adicionar outra conta', style: TextStyle(fontFamily: 'Montserrat')),
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: RodapeAcoesFinanceiro(
         filhos: [

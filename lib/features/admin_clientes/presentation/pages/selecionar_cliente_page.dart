@@ -1,6 +1,7 @@
 import 'package:costeira/core/common/get_list/domain/entities/get_list_entity.dart';
 import 'package:costeira/core/common/get_list/domain/entities/get_list_params_entity.dart';
 import 'package:costeira/core/common/get_list/domain/usecases/get_list_usecase.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/core/storage/session_storage.dart';
 import 'package:costeira/features/admin_clientes/presentation/web/selecionar_cliente_web_page.dart';
 import 'package:costeira/features/fazendas/domain/usecases/resolve_current_farm_id.dart';
@@ -141,36 +142,38 @@ class _SelecionarClienteMobilePageState
           ),
         ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-              controller: _busca,
-              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Nome ou CNPJ',
-                hintStyle: const TextStyle(
-                  color: Color(0xFF8C8C8C),
-                  fontSize: 14,
-                  fontFamily: 'Montserrat',
-                ),
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF8C8C8C)),
-                filled: true,
-                fillColor: const Color(0xFFEBEBEB),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 14,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
+      body: SafeAreaPushed(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: TextField(
+                controller: _busca,
+                style: const TextStyle(fontFamily: 'Montserrat', fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'Nome ou CNPJ',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF8C8C8C),
+                    fontSize: 14,
+                    fontFamily: 'Montserrat',
+                  ),
+                  prefixIcon: const Icon(Icons.search, color: Color(0xFF8C8C8C)),
+                  filled: true,
+                  fillColor: const Color(0xFFEBEBEB),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(child: _corpo(filtrados)),
-        ],
+            Expanded(child: _corpo(filtrados)),
+          ],
+        ),
       ),
     );
   }

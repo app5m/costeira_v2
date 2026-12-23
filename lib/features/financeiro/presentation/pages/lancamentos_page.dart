@@ -202,189 +202,193 @@ class LancamentoDetalhePage extends StatelessWidget {
         ),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: aoVoltar),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          CartaoBranco(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            CartaoBranco(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF0E6),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(icone, color: const Color(0xFFC45C26)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tituloHero,
+                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 17, fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              '${atual.dataCurta} · ${atual.categoria}',
+                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                            ),
+                            if (atual.descricao.trim().isNotEmpty && atual.descricao != tituloHero) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                atual.descricao,
+                                style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF6B6B6B)),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (atual.estado.isNotEmpty) _selo(_rotuloEstado(atual.estado), MyColors.colorPrimary, const Color(0xFFE7F6EC)),
+                      _selo(_rotuloSituacao(atual.situacao), _corSituacao(atual.situacao), _fundoSituacao(atual.situacao)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    reais(atual.valor),
+                    style: TextStyle(fontFamily: 'Montserrat', fontSize: 28, fontWeight: FontWeight.w800, color: corValor),
+                  ),
+                  const SizedBox(height: 10),
+                  _linha('Liquidado', reais(atual.liquidado), valorCor: MyColors.colorPrimary),
+                  _linha('Pendente', reais(atual.pendente), valorCor: atual.pendente > 0 ? const Color(0xFFC45C26) : null),
+                  _linha('Competência', atual.competencia),
+                  if (_rotuloParteInvestidor(atual) != null)
+                    _linha('Investidor', _rotuloParteInvestidor(atual)!)
+                  else if (atual.fornecedor != null)
+                    _linha('Fornecedor', atual.fornecedor!),
+                  if (atual.comprador != null) _linha('Comprador', atual.comprador!),
+                ],
+              ),
+            ),
+            if (atual.alocacao.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              CartaoBranco(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF0E6),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(icone, color: const Color(0xFFC45C26)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tituloHero,
-                            style: const TextStyle(fontFamily: 'Montserrat', fontSize: 17, fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '${atual.dataCurta} · ${atual.categoria}',
-                            style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-                          ),
-                          if (atual.descricao.trim().isNotEmpty && atual.descricao != tituloHero) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              atual.descricao,
-                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF6B6B6B)),
+                    const SecaoRotulo('ALOCAÇÃO'),
+                    const SizedBox(height: 8),
+                    for (final parte in atual.alocacao)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE7F6EC),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.pets_outlined, color: MyColors.colorPrimary, size: 18),
                             ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(parte.nome, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
+                                  if (parte.percentual > 0)
+                                    Text(
+                                      '${parte.percentual.toStringAsFixed(0)}%',
+                                      style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: Color(0xFF8A8A8A)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Text(reais(parte.valor), style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+              ),
+            ],
+            if (atual.pagamentos.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              CartaoBranco(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (atual.estado.isNotEmpty) _selo(_rotuloEstado(atual.estado), MyColors.colorPrimary, const Color(0xFFE7F6EC)),
-                    _selo(_rotuloSituacao(atual.situacao), _corSituacao(atual.situacao), _fundoSituacao(atual.situacao)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  reais(atual.valor),
-                  style: TextStyle(fontFamily: 'Montserrat', fontSize: 28, fontWeight: FontWeight.w800, color: corValor),
-                ),
-                const SizedBox(height: 10),
-                _linha('Liquidado', reais(atual.liquidado), valorCor: MyColors.colorPrimary),
-                _linha('Pendente', reais(atual.pendente), valorCor: atual.pendente > 0 ? const Color(0xFFC45C26) : null),
-                _linha('Competência', atual.competencia),
-                if (_rotuloParteInvestidor(atual) != null)
-                  _linha('Investidor', _rotuloParteInvestidor(atual)!)
-                else if (atual.fornecedor != null)
-                  _linha('Fornecedor', atual.fornecedor!),
-                if (atual.comprador != null) _linha('Comprador', atual.comprador!),
-              ],
-            ),
-          ),
-          if (atual.alocacao.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            CartaoBranco(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SecaoRotulo('ALOCAÇÃO'),
-                  const SizedBox(height: 8),
-                  for (final parte in atual.alocacao)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
+                    const SecaoRotulo('PAGAMENTOS'),
+                    const SizedBox(height: 8),
+                    for (final pag in atual.pagamentos) ...[
+                      Row(
                         children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE7F6EC),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.pets_outlined, color: MyColors.colorPrimary, size: 18),
-                          ),
-                          const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(parte.nome, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
-                                if (parte.percentual > 0)
-                                  Text(
-                                    '${parte.percentual.toStringAsFixed(0)}%',
-                                    style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: Color(0xFF8A8A8A)),
-                                  ),
-                              ],
+                            child: Text(
+                              '${pag.data} · ${pag.conta}',
+                              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 13),
                             ),
                           ),
-                          Text(reais(parte.valor), style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
+                          Text(
+                            reais(pag.valor),
+                            style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, color: MyColors.colorPrimary),
+                          ),
                         ],
                       ),
-                    ),
-                ],
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _pedirEstorno(
+                            context,
+                            titulo: 'Estornar baixa',
+                            motivoPadrao: 'Estorno da baixa',
+                            aoConfirmar: ({required data, required motivo}) =>
+                                aoEstornarPagamento(data: data, motivo: motivo, baixaId: pag.id),
+                          ),
+                          icon: const Icon(Icons.undo_rounded, size: 16, color: MyColors.colorPrimary),
+                          label: const Text(
+                            'Estornar baixa',
+                            style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600, color: MyColors.colorPrimary),
+                          ),
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
-          if (atual.pagamentos.isNotEmpty) ...[
+            ],
             const SizedBox(height: 12),
             CartaoBranco(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SecaoRotulo('PAGAMENTOS'),
+                  const SecaoRotulo('HISTÓRICO'),
                   const SizedBox(height: 8),
-                  for (final pag in atual.pagamentos) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${pag.data} · ${pag.conta}',
-                            style: const TextStyle(fontFamily: 'Montserrat', fontSize: 13),
-                          ),
-                        ),
-                        Text(
-                          reais(pag.valor),
-                          style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, color: MyColors.colorPrimary),
-                        ),
-                      ],
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => _pedirEstorno(
-                          context,
-                          titulo: 'Estornar baixa',
-                          motivoPadrao: 'Estorno da baixa',
-                          aoConfirmar: ({required data, required motivo}) =>
-                              aoEstornarPagamento(data: data, motivo: motivo, baixaId: pag.id),
-                        ),
-                        icon: const Icon(Icons.undo_rounded, size: 16, color: MyColors.colorPrimary),
-                        label: const Text(
-                          'Estornar baixa',
-                          style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600, color: MyColors.colorPrimary),
-                        ),
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  if (atual.historico.isEmpty)
+                    const Text(
+                      'Sem eventos registrados.',
+                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                    )
+                  else
+                    for (var i = 0; i < atual.historico.length; i++)
+                      _eventoHistorico(
+                        atual.historico[i],
+                        ultimo: i == atual.historico.length - 1,
+                        pagamento: atual.historico[i].toLowerCase().contains('pagamento'),
                       ),
-                    ),
-                  ],
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          CartaoBranco(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SecaoRotulo('HISTÓRICO'),
-                const SizedBox(height: 8),
-                if (atual.historico.isEmpty)
-                  const Text(
-                    'Sem eventos registrados.',
-                    style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-                  )
-                else
-                  for (var i = 0; i < atual.historico.length; i++)
-                    _eventoHistorico(
-                      atual.historico[i],
-                      ultimo: i == atual.historico.length - 1,
-                      pagamento: atual.historico[i].toLowerCase().contains('pagamento'),
-                    ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
       bottomNavigationBar: RodapeAcoesFinanceiro(
         filhos: [
@@ -878,144 +882,148 @@ class _RegistrarBaixaPageState extends State<RegistrarBaixaPage> {
           onPressed: _enviando ? null : widget.aoVoltar,
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            atual.titulo,
-            style: const TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            'Valor total ${reais(atual.valor)} · Já liquidado ${reais(atual.liquidado)}',
-            style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Saldo pendente ${reais(atual.pendente)}',
-            style: const TextStyle(
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFB86E00),
-            ),
-          ),
-          const SizedBox(height: 16),
-          CampoFinanceiro(
-            rotulo: 'CONTA',
-            child: contas.isEmpty
-                ? const Text(
-                    'Nenhuma conta ativa. Cadastre uma conta antes de registrar a baixa.',
-                    style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFFC62828)),
-                  )
-                : IgnorePointer(
-                    ignoring: _enviando,
-                    child: SeletorContaFinanceiro(
-                      contas: contas,
-                      selecionada: conta,
-                      onChanged: (escolhida) => setState(() => _contaId = escolhida.id),
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'DATA',
-            child: TextField(
-              controller: _data,
-              enabled: !_enviando,
-              keyboardType: tecladoData,
-              inputFormatters: [_mascaraData],
-              decoration: decoracaoCampo('dd/MM/aaaa'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'VALOR DA BAIXA',
-            child: TextField(
-              controller: _valor,
-              enabled: !_enviando,
-              keyboardType: tecladoMoeda,
-              inputFormatters: const [mascaraMoeda],
-              decoration: decoracaoCampo(r'R$ 0,00'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'MOTIVO',
-            child: TextField(
-              controller: _motivo,
-              enabled: !_enviando,
-              decoration: decoracaoCampo(''),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (saldoInsuficiente)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFDECEC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF5C2C2)),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              atual.titulo,
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
-              child: Text(
-                conta!.saldo <= 0
-                    ? 'Saldo da conta insuficiente (${reais(conta.saldo)}). Escolha outra conta ou registre saldo antes de pagar.'
-                    : 'Valor da baixa (${reais(valorAtual!)}) maior que o saldo da conta (${reais(conta.saldo)}).',
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFC62828),
+            ),
+            Text(
+              'Valor total ${reais(atual.valor)} · Já liquidado ${reais(atual.liquidado)}',
+              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Saldo pendente ${reais(atual.pendente)}',
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFB86E00),
+              ),
+            ),
+            const SizedBox(height: 16),
+            CampoFinanceiro(
+              rotulo: 'CONTA',
+              child: contas.isEmpty
+                  ? const Text(
+                      'Nenhuma conta ativa. Cadastre uma conta antes de registrar a baixa.',
+                      style: TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFFC62828)),
+                    )
+                  : IgnorePointer(
+                      ignoring: _enviando,
+                      child: SeletorContaFinanceiro(
+                        contas: contas,
+                        selecionada: conta,
+                        onChanged: (escolhida) => setState(() => _contaId = escolhida.id),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'DATA',
+              child: TextField(
+                controller: _data,
+                enabled: !_enviando,
+                keyboardType: tecladoData,
+                inputFormatters: [_mascaraData],
+                decoration: decoracaoCampo('dd/MM/aaaa'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'VALOR DA BAIXA',
+              child: TextField(
+                controller: _valor,
+                enabled: !_enviando,
+                keyboardType: tecladoMoeda,
+                inputFormatters: const [mascaraMoeda],
+                decoration: decoracaoCampo(r'R$ 0,00'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'MOTIVO',
+              child: TextField(
+                controller: _motivo,
+                enabled: !_enviando,
+                decoration: decoracaoCampo(''),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (saldoInsuficiente)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECEC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFF5C2C2)),
                 ),
-              ),
-            )
-          else
-            const Text(
-              'Você pode pagar parcialmente ou usar outra conta em uma nova baixa.',
-              style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-            ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _enviando ? null : widget.aoVoltar,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    foregroundColor: const Color(0xFF313131),
-                    side: const BorderSide(color: Color(0xFFD4D9D1)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Voltar',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w600,
-                    ),
+                child: Text(
+                  conta!.saldo <= 0
+                      ? 'Saldo da conta insuficiente (${reais(conta.saldo)}). Escolha outra conta ou registre saldo antes de pagar.'
+                      : 'Valor da baixa (${reais(valorAtual!)}) maior que o saldo da conta (${reais(conta.saldo)}).',
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFC62828),
                   ),
                 ),
+              )
+            else
+              const Text(
+                'Você pode pagar parcialmente ou usar outra conta em uma nova baixa.',
+                style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CustomButton(
-                  enabled: !_enviando &&
-                      conta != null &&
-                      atual.pendente > 0.001 &&
-                      !saldoInsuficiente,
-                  isLoading: _enviando,
-                  onPressed: () => _confirmar(atual, conta),
-                  text: 'Confirmar pagamento',
-                  borderRadius: 12,
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _enviando ? null : widget.aoVoltar,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      foregroundColor: const Color(0xFF313131),
+                      side: const BorderSide(color: Color(0xFFD4D9D1)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Voltar',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: CustomButton(
+                    enabled: !_enviando &&
+                        conta != null &&
+                        atual.pendente > 0.001 &&
+                        !saldoInsuficiente,
+                    isLoading: _enviando,
+                    onPressed: () => _confirmar(atual, conta),
+                    text: 'Confirmar pagamento',
+                    borderRadius: 12,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

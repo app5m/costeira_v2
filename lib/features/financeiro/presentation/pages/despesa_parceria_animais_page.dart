@@ -187,7 +187,11 @@ class _DespesaParceriaAnimaisPageState extends State<DespesaParceriaAnimaisPage>
           style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600),
         ),
       ),
-      body: body,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: body,
+      ),
     );
   }
 

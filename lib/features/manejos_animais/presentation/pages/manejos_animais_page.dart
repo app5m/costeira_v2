@@ -74,26 +74,39 @@ class _ManejosAnimaisPageState extends State<ManejosAnimaisPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _voltar(grupo),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: FormAccordion(
-                title: escolhida == null
-                    ? 'Escolher'
-                    : ManejoAnimalCategoria.nomeDe(escolhida),
-                expanded: _opcoesAbertas,
-                complete: escolhida == null ? null : true,
-                onToggle: () =>
-                    setState(() => _opcoesAbertas = !_opcoesAbertas),
-                child: Column(
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, area) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final categoria in categorias)
-                      _opcao(categoria, selecionada: escolhida == categoria.id),
+                    // Acordeão no máximo da altura livre; acima disso, rola.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: area.maxHeight),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: FormAccordion(
+                          title: escolhida == null
+                              ? 'Escolher'
+                              : ManejoAnimalCategoria.nomeDe(escolhida),
+                          expanded: _opcoesAbertas,
+                          complete: escolhida == null ? null : true,
+                          onToggle: () =>
+                              setState(() => _opcoesAbertas = !_opcoesAbertas),
+                          child: Column(
+                            children: [
+                              for (final categoria in categorias)
+                                _opcao(categoria, selecionada: escolhida == categoria.id),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: escolhida == null ? const SizedBox.shrink() : _lista(),
+                    ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: escolhida == null ? const SizedBox.shrink() : _lista(),
             ),
           ],
         );

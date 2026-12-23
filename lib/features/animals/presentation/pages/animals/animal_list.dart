@@ -84,6 +84,8 @@ class _AnimalListState extends State<AnimalList> {
     await showModalBottomSheet<void>(
       backgroundColor: Colors.white,
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
@@ -160,32 +162,35 @@ class _AnimalListState extends State<AnimalList> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        width: MediaQuery.of(context).size.width - 40,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _pageController.isDeleting
-                              ? null
-                              : () async {
-                                  final action = await _pageController.deleteAnimal(animal);
-                                  if (!mounted || !modalContext.mounted) {
-                                    return;
-                                  }
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _pageController.isDeleting
+                                ? null
+                                : () async {
+                                    final action = await _pageController.deleteAnimal(animal);
+                                    if (!mounted || !modalContext.mounted) {
+                                      return;
+                                    }
 
-                                  if (action.isSuccess) {
-                                    Modular.to.pop();
-                                  }
-                                  _showMessage(action.message, isError: !action.isSuccess);
-                                },
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            side: const BorderSide(color: Colors.red),
-                            elevation: 0,
-                            backgroundColor: Colors.transparent,
-                          ),
-                          child: Text(
-                            _pageController.isDeleting ? 'Excluindo...' : 'Excluir',
-                            style: const TextStyle(color: Colors.red),
+                                    if (action.isSuccess) {
+                                      Modular.to.pop();
+                                    }
+                                    _showMessage(action.message, isError: !action.isSuccess);
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              side: const BorderSide(color: Colors.red),
+                              elevation: 0,
+                              backgroundColor: Colors.transparent,
+                            ),
+                            child: Text(
+                              _pageController.isDeleting ? 'Excluindo...' : 'Excluir',
+                              style: const TextStyle(color: Colors.red),
+                            ),
                           ),
                         ),
                       ),
@@ -295,7 +300,7 @@ class _AnimalListState extends State<AnimalList> {
                             Modular.to.pushNamed(AppRoutes.animalsDetail, arguments: animal);
                           },
                           child: Container(
-                            width: MediaQuery.of(context).size.width - 40,
+                            width: double.infinity,
                             margin: const EdgeInsets.only(bottom: 8, left: 20, right: 20),
                             padding: const EdgeInsets.all(16),
                             decoration: ShapeDecoration(

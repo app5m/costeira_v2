@@ -249,125 +249,129 @@ class _AcertoParceriaPageState extends State<AcertoParceriaPage> {
         title: const Text('Conferir acerto', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _confirmando ? null : widget.aoVoltar),
       ),
-      body: ListView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          CampoFinanceiro(
-            rotulo: 'DATA DO ACERTO',
-            child: TextField(
-              controller: _data,
-              inputFormatters: [_maskData],
-              keyboardType: tecladoData,
-              decoration: decoracaoCampo('DD/MM/AAAA'),
-              onChanged: (_) {},
-            ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: _carregando || _confirmando ? null : _simular,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Recalcular', style: TextStyle(fontFamily: 'Montserrat')),
-            ),
-          ),
-          if (_carregando)
-            const LoadingFinanceiro(altura: 160, rotulo: 'Simulando acerto…')
-          else if (_erro != null)
-            CartaoBranco(
-              child: Text(_erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828))),
-            )
-          else if (_simulacao != null) ...[
-            CartaoBranco(
-              child: Column(
-                children: [
-                  _Linha(
-                    'Receita bruta',
-                    _linha('receita_bruta', 'receita_bruta_string'),
-                    cor: _corSinal(_numeroCampo('receita_bruta')),
-                  ),
-                  _Linha(
-                    'Capital',
-                    _linha('capital_investidor', 'capital_investidor_string'),
-                    cor: _corSinal(_numeroCampo('capital_investidor')),
-                  ),
-                  _Linha(
-                    'Ganho total',
-                    _linha('ganho_valor', 'ganho_valor_string'),
-                    cor: _corSinal(_numeroCampo('ganho_valor')),
-                  ),
-                  _Linha(
-                    'Ganho investidor',
-                    _linha('ganho_investidor', 'ganho_investidor_string'),
-                    cor: _corSinal(_numeroCampo('ganho_investidor')),
-                  ),
-                  _Linha(
-                    'Ganho fazenda',
-                    _linha('ganho_fazenda', 'ganho_fazenda_string'),
-                    cor: _corSinal(_numeroCampo('ganho_fazenda')),
-                  ),
-                  _Linha(
-                    'Custo operacional',
-                    _linha('custo_operacional', 'custo_operacional_string'),
-                    cor: const Color(0xFFC45C26),
-                  ),
-                  _Linha(
-                    'Reembolso',
-                    _linha('reembolso_custo', 'reembolso_custo_string'),
-                    cor: _corSinal(_numeroCampo('reembolso_custo')),
-                  ),
-                ],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            CampoFinanceiro(
+              rotulo: 'DATA DO ACERTO',
+              child: TextField(
+                controller: _data,
+                inputFormatters: [_maskData],
+                keyboardType: tecladoData,
+                decoration: decoracaoCampo('DD/MM/AAAA'),
+                onChanged: (_) {},
               ),
             ),
-            const SizedBox(height: 12),
-            _MargemFazendaCard(
-              valorTexto: _linha('margem_fazenda', 'margem_fazenda_string'),
-              valor: _numeroCampo('margem_fazenda'),
-            ),
-            if (listaItens.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const Text(
-                'Itens',
-                style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _carregando || _confirmando ? null : _simular,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Recalcular', style: TextStyle(fontFamily: 'Montserrat')),
               ),
-              const SizedBox(height: 8),
-              for (final item in listaItens)
-                if (item is Map) ...[
-                  _ItemAcertoCard(item: Map<String, dynamic>.from(item)),
-                  const SizedBox(height: 8),
-                ],
-            ],
-            const SizedBox(height: 16),
-            if (_vendaJaAcertada)
+            ),
+            if (_carregando)
+              const LoadingFinanceiro(altura: 160, rotulo: 'Simulando acerto…')
+            else if (_erro != null)
+              CartaoBranco(
+                child: Text(_erro!, style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFFC62828))),
+              )
+            else if (_simulacao != null) ...[
               CartaoBranco(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'Acerto já confirmado para esta venda. Não é possível confirmar de novo.',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF4A4A4A),
-                      ),
+                    _Linha(
+                      'Receita bruta',
+                      _linha('receita_bruta', 'receita_bruta_string'),
+                      cor: _corSinal(_numeroCampo('receita_bruta')),
                     ),
-                    const SizedBox(height: 12),
-                    BotaoPrimarioFinanceiro(
-                      rotulo: 'Ver financeiro',
-                      onPressed: widget.aoConfirmado,
+                    _Linha(
+                      'Capital',
+                      _linha('capital_investidor', 'capital_investidor_string'),
+                      cor: _corSinal(_numeroCampo('capital_investidor')),
+                    ),
+                    _Linha(
+                      'Ganho total',
+                      _linha('ganho_valor', 'ganho_valor_string'),
+                      cor: _corSinal(_numeroCampo('ganho_valor')),
+                    ),
+                    _Linha(
+                      'Ganho investidor',
+                      _linha('ganho_investidor', 'ganho_investidor_string'),
+                      cor: _corSinal(_numeroCampo('ganho_investidor')),
+                    ),
+                    _Linha(
+                      'Ganho fazenda',
+                      _linha('ganho_fazenda', 'ganho_fazenda_string'),
+                      cor: _corSinal(_numeroCampo('ganho_fazenda')),
+                    ),
+                    _Linha(
+                      'Custo operacional',
+                      _linha('custo_operacional', 'custo_operacional_string'),
+                      cor: const Color(0xFFC45C26),
+                    ),
+                    _Linha(
+                      'Reembolso',
+                      _linha('reembolso_custo', 'reembolso_custo_string'),
+                      cor: _corSinal(_numeroCampo('reembolso_custo')),
                     ),
                   ],
                 ),
-              )
-            else
-              BotaoPrimarioFinanceiro(
-                rotulo: 'Confirmar acerto',
-                carregando: _confirmando,
-                onPressed: _confirmar,
               ),
+              const SizedBox(height: 12),
+              _MargemFazendaCard(
+                valorTexto: _linha('margem_fazenda', 'margem_fazenda_string'),
+                valor: _numeroCampo('margem_fazenda'),
+              ),
+              if (listaItens.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'Itens',
+                  style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                for (final item in listaItens)
+                  if (item is Map) ...[
+                    _ItemAcertoCard(item: Map<String, dynamic>.from(item)),
+                    const SizedBox(height: 8),
+                  ],
+              ],
+              const SizedBox(height: 16),
+              if (_vendaJaAcertada)
+                CartaoBranco(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Acerto já confirmado para esta venda. Não é possível confirmar de novo.',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF4A4A4A),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      BotaoPrimarioFinanceiro(
+                        rotulo: 'Ver financeiro',
+                        onPressed: widget.aoConfirmado,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                BotaoPrimarioFinanceiro(
+                  rotulo: 'Confirmar acerto',
+                  carregando: _confirmando,
+                  onPressed: _confirmar,
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

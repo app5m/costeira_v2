@@ -55,6 +55,7 @@ class _InvestidoresPageState extends State<InvestidoresPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Excluir investidor?', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -209,44 +210,48 @@ class _InvestidoresPageState extends State<InvestidoresPage> {
               tooltip: 'Adicionar investidor',
               child: const Icon(Icons.add),
             ),
-      body: ListView(
-        primary: false,
-        padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
-        children: [
-          TextField(
-            controller: _busca,
-            decoration: decoracaoCampo('Buscar investidor'),
-          ),
-          const SizedBox(height: 12),
-          if (loja.carregandoInvestidores && loja.investidores.isEmpty)
-            const LoadingFinanceiro(altura: 180, rotulo: 'Carregando investidores…')
-          else if (itens.isEmpty)
-            const EstadoVazioFinanceiro(
-              icone: Icons.handshake_outlined,
-              mensagem: 'Nenhum investidor cadastrado.',
-            )
-          else
-            for (final item in itens) ...[
-              CartaoBranco(
-                aoToque: () => widget.aoAbrir(item),
-                child: Row(
-                  children: [
-                    const Icon(Icons.handshake_outlined, color: MyColors.colorPrimary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        item.nome,
-                        style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
+          children: [
+            TextField(
+              controller: _busca,
+              decoration: decoracaoCampo('Buscar investidor'),
+            ),
+            const SizedBox(height: 12),
+            if (loja.carregandoInvestidores && loja.investidores.isEmpty)
+              const LoadingFinanceiro(altura: 180, rotulo: 'Carregando investidores…')
+            else if (itens.isEmpty)
+              const EstadoVazioFinanceiro(
+                icone: Icons.handshake_outlined,
+                mensagem: 'Nenhum investidor cadastrado.',
+              )
+            else
+              for (final item in itens) ...[
+                CartaoBranco(
+                  aoToque: () => widget.aoAbrir(item),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.handshake_outlined, color: MyColors.colorPrimary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          item.nome,
+                          style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
+                        ),
                       ),
-                    ),
-                    _menuDoCard(item),
-                    const Icon(Icons.chevron_right, color: Color(0xFF8A8A8A)),
-                  ],
+                      _menuDoCard(item),
+                      const Icon(Icons.chevron_right, color: Color(0xFF8A8A8A)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-            ],
-        ],
+                const SizedBox(height: 8),
+              ],
+          ],
+        ),
       ),
     );
   }
@@ -530,34 +535,38 @@ class _InvestidorFormPageState extends State<InvestidorFormPage> {
               ),
               leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.aoVoltar),
             ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              primary: false,
-              padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 16),
-              children: campos,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 16),
+                children: campos,
+              ),
             ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: kIsWeb ? Colors.white : fundoFinanceiro,
-              border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
-                child: BotaoPrimarioFinanceiro(
-                  rotulo: _editando ? 'Salvar alterações' : 'Salvar investidor e contrato',
-                  carregando: _salvando,
-                  habilitado: _podeSalvar,
-                  onPressed: _salvar,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: kIsWeb ? Colors.white : fundoFinanceiro,
+                border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
+                  child: BotaoPrimarioFinanceiro(
+                    rotulo: _editando ? 'Salvar alterações' : 'Salvar investidor e contrato',
+                    carregando: _salvando,
+                    habilitado: _podeSalvar,
+                    onPressed: _salvar,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -664,6 +673,7 @@ class _ContratosInvestidorPageState extends State<ContratosInvestidorPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Excluir investidor?', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -740,95 +750,99 @@ class _ContratosInvestidorPageState extends State<ContratosInvestidorPage> {
               tooltip: 'Adicionar contrato',
               child: const Icon(Icons.add),
             ),
-      body: ListView(
-        primary: false,
-        padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
-        children: [
-          Text(
-            kIsWeb ? 'Contratos de $nome' : 'Contratos',
-            style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
-          ),
-          const SizedBox(height: 12),
-          if (loja.carregandoParcerias && itens.isEmpty)
-            const LoadingFinanceiro(altura: 180, rotulo: 'Carregando contratos…')
-          else if (loja.erroParcerias != null && itens.isEmpty)
-            CartaoBranco(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    loja.erroParcerias!,
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: Color(0xFFC62828),
-                      fontSize: 13,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => loja.carregarParcerias(investidorId: widget.investidor.id),
-                    child: const Text('Tentar de novo', style: TextStyle(fontFamily: 'Montserrat')),
-                  ),
-                ],
-              ),
-            )
-          else if (itens.isEmpty)
-            const EstadoVazioFinanceiro(
-              icone: Icons.description_outlined,
-              mensagem: 'Nenhum contrato neste investidor.',
-            )
-          else
-            for (final item in itens) ...[
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
+          children: [
+            Text(
+              kIsWeb ? 'Contratos de $nome' : 'Contratos',
+              style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const SizedBox(height: 12),
+            if (loja.carregandoParcerias && itens.isEmpty)
+              const LoadingFinanceiro(altura: 180, rotulo: 'Carregando contratos…')
+            else if (loja.erroParcerias != null && itens.isEmpty)
               CartaoBranco(
-                aoToque: () => widget.aoAbrir(item),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.codigo.isEmpty ? 'Contrato #${item.id}' : item.codigo,
-                            style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: 16),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: item.ativo ? const Color(0x1400823A) : const Color(0x14C62828),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            item.ativo ? 'Ativo' : 'Inativo',
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: item.ativo ? MyColors.colorPrimary : const Color(0xFFC62828),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
                     Text(
-                      'Início ${item.dataInicio}${item.dataFim == null || item.dataFim!.isEmpty ? '' : ' · Fim ${item.dataFim}'}',
-                      style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                      loja.erroParcerias!,
+                      style: const TextStyle(
+                        fontFamily: 'Montserrat',
+                        color: Color(0xFFC62828),
+                        fontSize: 13,
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Custo ${_pct(item.percentualCusto)} · Ganho ${_pct(item.percentualGanho)}',
-                      style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                    TextButton(
+                      onPressed: () => loja.carregarParcerias(investidorId: widget.investidor.id),
+                      child: const Text('Tentar de novo', style: TextStyle(fontFamily: 'Montserrat')),
                     ),
-                    if (item.periodoVencido) ...[
-                      const SizedBox(height: 10),
-                      AvisoPeriodoVencido(dataFim: item.dataFim),
-                    ],
                   ],
                 ),
-              ),
-              const SizedBox(height: 8),
-            ],
-        ],
+              )
+            else if (itens.isEmpty)
+              const EstadoVazioFinanceiro(
+                icone: Icons.description_outlined,
+                mensagem: 'Nenhum contrato neste investidor.',
+              )
+            else
+              for (final item in itens) ...[
+                CartaoBranco(
+                  aoToque: () => widget.aoAbrir(item),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.codigo.isEmpty ? 'Contrato #${item.id}' : item.codigo,
+                              style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: 16),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: item.ativo ? const Color(0x1400823A) : const Color(0x14C62828),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              item.ativo ? 'Ativo' : 'Inativo',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: item.ativo ? MyColors.colorPrimary : const Color(0xFFC62828),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Início ${item.dataInicio}${item.dataFim == null || item.dataFim!.isEmpty ? '' : ' · Fim ${item.dataFim}'}',
+                        style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Custo ${_pct(item.percentualCusto)} · Ganho ${_pct(item.percentualGanho)}',
+                        style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+                      ),
+                      if (item.periodoVencido) ...[
+                        const SizedBox(height: 10),
+                        AvisoPeriodoVencido(dataFim: item.dataFim),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
+        ),
       ),
     );
   }
@@ -1004,106 +1018,110 @@ class _ContratoFormPageState extends State<ContratoFormPage> {
               ),
               leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.aoVoltar),
             ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              primary: false,
-              padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 16),
-              children: [
-                Text(
-                  'Investidor: ${widget.investidor.nome}',
-                  style: const TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
-                ),
-                const SizedBox(height: 16),
-                CampoFinanceiro(
-                  rotulo: 'CÓDIGO',
-                  child: TextField(
-                    controller: _codigo,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: decoracaoCampo('PAR-001'),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 16),
+                children: [
+                  Text(
+                    'Investidor: ${widget.investidor.nome}',
+                    style: const TextStyle(fontFamily: 'Montserrat', fontSize: 13, color: Color(0xFF8A8A8A)),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'DATA INÍCIO',
-                  child: TextField(
-                    controller: _inicio,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [_maskInicio],
-                    decoration: decoracaoCampo('dd/mm/aaaa').copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: () => _escolherData(inicio: true),
-                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                      ),
+                  const SizedBox(height: 16),
+                  CampoFinanceiro(
+                    rotulo: 'CÓDIGO',
+                    child: TextField(
+                      controller: _codigo,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: decoracaoCampo('PAR-001'),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                CampoFinanceiro(
-                  rotulo: 'DATA FIM (OPCIONAL)',
-                  child: TextField(
-                    controller: _fim,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [_maskFim],
-                    decoration: decoracaoCampo('dd/mm/aaaa').copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: () => _escolherData(inicio: false),
-                        icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CampoFinanceiro(
-                        rotulo: '% CUSTO',
-                        child: TextField(
-                          controller: _custo,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [mascaraPercentual],
-                          decoration: decoracaoCampo('40'),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'DATA INÍCIO',
+                    child: TextField(
+                      controller: _inicio,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [_maskInicio],
+                      decoration: decoracaoCampo('dd/mm/aaaa').copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: () => _escolherData(inicio: true),
+                          icon: const Icon(Icons.calendar_today_outlined, size: 18),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CampoFinanceiro(
-                        rotulo: '% GANHO',
-                        child: TextField(
-                          controller: _ganho,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [mascaraPercentual],
-                          decoration: decoracaoCampo('40'),
+                  ),
+                  const SizedBox(height: 12),
+                  CampoFinanceiro(
+                    rotulo: 'DATA FIM (OPCIONAL)',
+                    child: TextField(
+                      controller: _fim,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [_maskFim],
+                      decoration: decoracaoCampo('dd/mm/aaaa').copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: () => _escolherData(inicio: false),
+                          icon: const Icon(Icons.calendar_today_outlined, size: 18),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CampoFinanceiro(
+                          rotulo: '% CUSTO',
+                          child: TextField(
+                            controller: _custo,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [mascaraPercentual],
+                            decoration: decoracaoCampo('40'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: CampoFinanceiro(
+                          rotulo: '% GANHO',
+                          child: TextField(
+                            controller: _ganho,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [mascaraPercentual],
+                            decoration: decoracaoCampo('40'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: kIsWeb ? Colors.white : fundoFinanceiro,
-              border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
-                child: BotaoPrimarioFinanceiro(
-                  habilitado: _podeSalvar,
-                  rotulo: 'Salvar contrato',
-                  carregando: _salvando,
-                  onPressed: _salvar,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: kIsWeb ? Colors.white : fundoFinanceiro,
+                border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
+                  child: BotaoPrimarioFinanceiro(
+                    habilitado: _podeSalvar,
+                    rotulo: 'Salvar contrato',
+                    carregando: _salvando,
+                    onPressed: _salvar,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

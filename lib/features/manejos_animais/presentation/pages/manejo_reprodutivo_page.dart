@@ -2,6 +2,7 @@ import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/core/components/form_accordion.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:costeira/features/manejos_animais/domain/entities/manejo_animal_lista.dart';
 import 'package:costeira/features/manejos_animais/presentation/page_controllers/manejo_reprodutivo_controller.dart';
@@ -61,45 +62,47 @@ class _ManejoReprodutivoPageState extends State<ManejoReprodutivoPage> {
           ),
         ),
       ),
-      body: _controller.loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-                if (_controller.error != null) _erro(_controller.error!),
-                FormAccordion(
-                  title: _titulo,
-                  expanded: _gradeAberta,
-                  complete: _controller.painel == ManejoReprodutivoPainel.nenhum ? null : true,
-                  onToggle: () => setState(() => _gradeAberta = !_gradeAberta),
-                  child: GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.95,
-                    children: [
-                      for (final item in _acoes)
-                        _Acao(
-                          label: item.$2,
-                          icon: item.$3,
-                          selected: _controller.painel == item.$1,
-                          onTap: () {
-                            _controller.abrir(item.$1);
-                            setState(() => _gradeAberta = false);
-                          },
-                        ),
-                    ],
+      body: SafeAreaPushed(
+        child: _controller.loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  if (_controller.error != null) _erro(_controller.error!),
+                  FormAccordion(
+                    title: _titulo,
+                    expanded: _gradeAberta,
+                    complete: _controller.painel == ManejoReprodutivoPainel.nenhum ? null : true,
+                    onToggle: () => setState(() => _gradeAberta = !_gradeAberta),
+                    child: GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 0.95,
+                      children: [
+                        for (final item in _acoes)
+                          _Acao(
+                            label: item.$2,
+                            icon: item.$3,
+                            selected: _controller.painel == item.$1,
+                            onTap: () {
+                              _controller.abrir(item.$1);
+                              setState(() => _gradeAberta = false);
+                            },
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                if (_controller.painel == ManejoReprodutivoPainel.entrada) ..._entrada(),
-                if (_controller.painel == ManejoReprodutivoPainel.retirada) ..._retirada(),
-                if (_controller.painel == ManejoReprodutivoPainel.iatf) ..._iatf(),
-                if (_controller.painel == ManejoReprodutivoPainel.diagnostico) ..._diagnostico(),
-                if (_controller.painel == ManejoReprodutivoPainel.aborto) ..._aborto(),
-              ],
-            ),
+                  if (_controller.painel == ManejoReprodutivoPainel.entrada) ..._entrada(),
+                  if (_controller.painel == ManejoReprodutivoPainel.retirada) ..._retirada(),
+                  if (_controller.painel == ManejoReprodutivoPainel.iatf) ..._iatf(),
+                  if (_controller.painel == ManejoReprodutivoPainel.diagnostico) ..._diagnostico(),
+                  if (_controller.painel == ManejoReprodutivoPainel.aborto) ..._aborto(),
+                ],
+              ),
+      ),
     );
   }
 

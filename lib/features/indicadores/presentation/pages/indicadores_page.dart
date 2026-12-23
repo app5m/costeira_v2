@@ -83,7 +83,11 @@ class _IndicadoresPageState extends State<IndicadoresPage> {
         ),
       ),
       body: indicador != null
-          ? _Detalhe(id: indicador!, controller: controller)
+          ? SafeArea(
+              top: false,
+              bottom: false,
+              child: _Detalhe(id: indicador!, controller: controller),
+            )
           : modulo != null
           ? _ListaModulo(
               modulo: modulo!,

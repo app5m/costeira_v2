@@ -2,6 +2,7 @@ import 'package:costeira/app/app_route_data.dart';
 import 'package:costeira/app/app_routes.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/primary_app_bar.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/usuarios/domain/entities/sub_usuario_entity.dart';
 import 'package:costeira/features/usuarios/presentation/page_controllers/sub_usuarios_list_page_controller.dart';
 import 'package:costeira/theme/colors.dart';
@@ -91,11 +92,13 @@ class _SubUsuariosListPageState extends State<SubUsuariosListPage> {
             onPressed: _openAdd,
             child: const Icon(Icons.add, color: Colors.white),
           ),
-          body: RefreshIndicator(
-            onRefresh: () async {
-              await _pageController.reload();
-            },
-            child: _buildBody(),
+          body: SafeAreaPushed(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await _pageController.reload();
+              },
+              child: _buildBody(),
+            ),
           ),
         );
       },

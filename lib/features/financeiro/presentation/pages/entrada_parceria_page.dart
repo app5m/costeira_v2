@@ -453,37 +453,41 @@ class _EntradaParceriaPageState extends State<EntradaParceriaPage> {
               ),
               leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: widget.aoVoltar),
             ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              primary: false,
-              padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 16),
-              children: [
-                _cabecalhoFormulario(),
-                const SizedBox(height: 16),
-                if (_modo == _ModoEntrada.existente) ..._blocoExistente() else ..._blocoNovo(),
-              ],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 16),
+                children: [
+                  _cabecalhoFormulario(),
+                  const SizedBox(height: 16),
+                  if (_modo == _ModoEntrada.existente) ..._blocoExistente() else ..._blocoNovo(),
+                ],
+              ),
             ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: kIsWeb ? Colors.white : fundoFinanceiro,
-              border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
-                child: BotaoPrimarioFinanceiro(
-                  rotulo: 'Salvar entrada',
-                  carregando: _salvando,
-                  onPressed: _salvar,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: kIsWeb ? Colors.white : fundoFinanceiro,
+                border: const Border(top: BorderSide(color: Color(0xFFE8E8E8))),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, kIsWeb ? 16 : 12),
+                  child: BotaoPrimarioFinanceiro(
+                    rotulo: 'Salvar entrada',
+                    carregando: _salvando,
+                    onPressed: _salvar,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

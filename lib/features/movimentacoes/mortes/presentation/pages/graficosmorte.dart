@@ -249,13 +249,16 @@ class _CauseLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final itemWidth = (constraints.maxWidth - 18) / 2;
+        return Wrap(
       spacing: 18,
       runSpacing: 14,
       children: [
         for (var i = 0; i < causes.length; i++)
           SizedBox(
-            width: (MediaQuery.of(context).size.width - 92) / 2,
+            width: itemWidth,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -285,6 +288,8 @@ class _CauseLegend extends StatelessWidget {
             ),
           ),
       ],
+        );
+      },
     );
   }
 }

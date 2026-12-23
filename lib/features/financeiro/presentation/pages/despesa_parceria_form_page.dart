@@ -318,187 +318,191 @@ class _DespesaParceriaFormPageState extends State<DespesaParceriaFormPage> {
         title: const Text('Adicionar despesa', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _salvando ? null : widget.aoVoltar),
       ),
-      body: ListView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          CampoFinanceiro(
-            rotulo: 'CLASSIFICAÇÃO',
-            child: CampoEscolhaFinanceiro(
-              valor: classificacoes.where((c) => c.id == _classificacaoId).map((c) => c.nome).firstOrNull ?? '',
-              placeholder: classificacoes.isEmpty ? 'Sem classificações' : 'Selecione',
-              habilitado: classificacoes.isNotEmpty,
-              onTap: () async {
-                final escolhido = await abrirOpcoesFinanceiro<int>(
-                  context: context,
-                  titulo: 'Classificação',
-                  atual: _classificacaoId,
-                  opcoes: [
-                    for (final item in classificacoes) (value: item.id, label: item.nome),
-                  ],
-                );
-                if (escolhido == null || !mounted) return;
-                setState(() {
-                  _classificacaoId = escolhido;
-                  _rubricaId = null;
-                });
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'RUBRICA',
-            child: CampoEscolhaFinanceiro(
-              valor: rubricas.where((r) => r.id == _rubricaId).map((r) => r.nome).firstOrNull ?? '',
-              placeholder: _classificacaoId == null
-                  ? 'Selecione a classificação'
-                  : (rubricas.isEmpty ? 'Sem rubricas' : 'Selecione'),
-              habilitado: rubricas.isNotEmpty,
-              onTap: () async {
-                final escolhido = await abrirOpcoesFinanceiro<int>(
-                  context: context,
-                  titulo: 'Rubrica',
-                  atual: _rubricaId,
-                  opcoes: [
-                    for (final item in rubricas) (value: item.id, label: item.nome),
-                  ],
-                );
-                if (escolhido == null || !mounted) return;
-                setState(() => _rubricaId = escolhido);
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'FORNECEDOR (OPCIONAL)',
-            child: CampoEscolhaFinanceiro(
-              valor: _parteId == null
-                  ? 'Sem fornecedor'
-                  : (fornecedores.where((p) => p.id == _parteId).map((p) => p.nome).firstOrNull ?? ''),
-              placeholder: 'Sem fornecedor',
-              onTap: () async {
-                const semFornecedor = -1;
-                final escolhido = await abrirOpcoesFinanceiro<int>(
-                  context: context,
-                  titulo: 'Fornecedor',
-                  atual: _parteId ?? semFornecedor,
-                  opcoes: [
-                    (value: semFornecedor, label: 'Sem fornecedor'),
-                    for (final item in fornecedores) (value: item.id, label: item.nome),
-                  ],
-                );
-                if (escolhido == null || !mounted) return;
-                setState(() => _parteId = escolhido == semFornecedor ? null : escolhido);
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'COMPETÊNCIA',
-            child: TextField(
-              controller: _competencia,
-              inputFormatters: [_maskComp],
-              keyboardType: tecladoData,
-              decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
-                suffixIcon: IconButton(
-                  tooltip: 'Escolher data',
-                  onPressed: _escolherCompetencia,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'VENCIMENTO (OPCIONAL)',
-            child: TextField(
-              controller: _vencimento,
-              inputFormatters: [_maskVenc],
-              keyboardType: tecladoData,
-              decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
-                suffixIcon: IconButton(
-                  tooltip: 'Escolher data',
-                  onPressed: _escolherVencimento,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'DESCRIÇÃO',
-            child: TextField(controller: _descricao, decoration: decoracaoCampo('Ex.: Sanitário')),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'DOCUMENTO (OPCIONAL)',
-            child: TextField(controller: _documento, decoration: decoracaoCampo('NF')),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'VALOR',
-            child: TextField(
-              controller: _valor,
-              keyboardType: tecladoMoeda,
-              inputFormatters: [mascaraMoeda],
-              decoration: decoracaoCampo('R\$ 0,00'),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Já pago', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
-            value: _pago,
-            onChanged: (v) => setState(() => _pago = v),
-          ),
-          if (_pago) ...[
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
             CampoFinanceiro(
-              rotulo: 'CONTA',
+              rotulo: 'CLASSIFICAÇÃO',
               child: CampoEscolhaFinanceiro(
-                valor: contas
-                        .where((c) => c.id == _contaId)
-                        .map((c) => '${c.nome} · ${reais(c.saldo)}')
-                        .firstOrNull ??
-                    '',
-                placeholder: contas.isEmpty ? 'Sem contas' : 'Selecione a conta',
-                habilitado: contas.isNotEmpty,
+                valor: classificacoes.where((c) => c.id == _classificacaoId).map((c) => c.nome).firstOrNull ?? '',
+                placeholder: classificacoes.isEmpty ? 'Sem classificações' : 'Selecione',
+                habilitado: classificacoes.isNotEmpty,
                 onTap: () async {
                   final escolhido = await abrirOpcoesFinanceiro<int>(
                     context: context,
-                    titulo: 'Conta',
-                    atual: _contaId,
+                    titulo: 'Classificação',
+                    atual: _classificacaoId,
                     opcoes: [
-                      for (final conta in contas)
-                        (value: conta.id, label: '${conta.nome} · ${reais(conta.saldo)}'),
+                      for (final item in classificacoes) (value: item.id, label: item.nome),
                     ],
                   );
                   if (escolhido == null || !mounted) return;
-                  setState(() => _contaId = escolhido);
+                  setState(() {
+                    _classificacaoId = escolhido;
+                    _rubricaId = null;
+                  });
                 },
               ),
             ),
             const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'RUBRICA',
+              child: CampoEscolhaFinanceiro(
+                valor: rubricas.where((r) => r.id == _rubricaId).map((r) => r.nome).firstOrNull ?? '',
+                placeholder: _classificacaoId == null
+                    ? 'Selecione a classificação'
+                    : (rubricas.isEmpty ? 'Sem rubricas' : 'Selecione'),
+                habilitado: rubricas.isNotEmpty,
+                onTap: () async {
+                  final escolhido = await abrirOpcoesFinanceiro<int>(
+                    context: context,
+                    titulo: 'Rubrica',
+                    atual: _rubricaId,
+                    opcoes: [
+                      for (final item in rubricas) (value: item.id, label: item.nome),
+                    ],
+                  );
+                  if (escolhido == null || !mounted) return;
+                  setState(() => _rubricaId = escolhido);
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'FORNECEDOR (OPCIONAL)',
+              child: CampoEscolhaFinanceiro(
+                valor: _parteId == null
+                    ? 'Sem fornecedor'
+                    : (fornecedores.where((p) => p.id == _parteId).map((p) => p.nome).firstOrNull ?? ''),
+                placeholder: 'Sem fornecedor',
+                onTap: () async {
+                  const semFornecedor = -1;
+                  final escolhido = await abrirOpcoesFinanceiro<int>(
+                    context: context,
+                    titulo: 'Fornecedor',
+                    atual: _parteId ?? semFornecedor,
+                    opcoes: [
+                      (value: semFornecedor, label: 'Sem fornecedor'),
+                      for (final item in fornecedores) (value: item.id, label: item.nome),
+                    ],
+                  );
+                  if (escolhido == null || !mounted) return;
+                  setState(() => _parteId = escolhido == semFornecedor ? null : escolhido);
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'COMPETÊNCIA',
+              child: TextField(
+                controller: _competencia,
+                inputFormatters: [_maskComp],
+                keyboardType: tecladoData,
+                decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
+                  suffixIcon: IconButton(
+                    tooltip: 'Escolher data',
+                    onPressed: _escolherCompetencia,
+                    icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'VENCIMENTO (OPCIONAL)',
+              child: TextField(
+                controller: _vencimento,
+                inputFormatters: [_maskVenc],
+                keyboardType: tecladoData,
+                decoration: decoracaoCampo('DD/MM/AAAA').copyWith(
+                  suffixIcon: IconButton(
+                    tooltip: 'Escolher data',
+                    onPressed: _escolherVencimento,
+                    icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'DESCRIÇÃO',
+              child: TextField(controller: _descricao, decoration: decoracaoCampo('Ex.: Sanitário')),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'DOCUMENTO (OPCIONAL)',
+              child: TextField(controller: _documento, decoration: decoracaoCampo('NF')),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'VALOR',
+              child: TextField(
+                controller: _valor,
+                keyboardType: tecladoMoeda,
+                inputFormatters: [mascaraMoeda],
+                decoration: decoracaoCampo('R\$ 0,00'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Já pago', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
+              value: _pago,
+              onChanged: (v) => setState(() => _pago = v),
+            ),
+            if (_pago) ...[
+              CampoFinanceiro(
+                rotulo: 'CONTA',
+                child: CampoEscolhaFinanceiro(
+                  valor: contas
+                          .where((c) => c.id == _contaId)
+                          .map((c) => '${c.nome} · ${reais(c.saldo)}')
+                          .firstOrNull ??
+                      '',
+                  placeholder: contas.isEmpty ? 'Sem contas' : 'Selecione a conta',
+                  habilitado: contas.isNotEmpty,
+                  onTap: () async {
+                    final escolhido = await abrirOpcoesFinanceiro<int>(
+                      context: context,
+                      titulo: 'Conta',
+                      atual: _contaId,
+                      opcoes: [
+                        for (final conta in contas)
+                          (value: conta.id, label: '${conta.nome} · ${reais(conta.saldo)}'),
+                      ],
+                    );
+                    if (escolhido == null || !mounted) return;
+                    setState(() => _contaId = escolhido);
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'Animais',
+              style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const SizedBox(height: 8),
+            CampoEscolhaFinanceiro(
+              valor: _resumoAnimais,
+              placeholder: _disponiveis.isEmpty ? 'Sem animais no contrato' : 'Selecionar animais',
+              habilitado: _disponiveis.isNotEmpty,
+              onTap: _abrirSelecaoAnimais,
+            ),
+            const SizedBox(height: 16),
+            BotaoPrimarioFinanceiro(
+              rotulo: 'Salvar despesa',
+              carregando: _salvando,
+              habilitado: _podeSalvar,
+              onPressed: _salvar,
+            ),
           ],
-          const SizedBox(height: 8),
-          const Text(
-            'Animais',
-            style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 15),
-          ),
-          const SizedBox(height: 8),
-          CampoEscolhaFinanceiro(
-            valor: _resumoAnimais,
-            placeholder: _disponiveis.isEmpty ? 'Sem animais no contrato' : 'Selecionar animais',
-            habilitado: _disponiveis.isNotEmpty,
-            onTap: _abrirSelecaoAnimais,
-          ),
-          const SizedBox(height: 16),
-          BotaoPrimarioFinanceiro(
-            rotulo: 'Salvar despesa',
-            carregando: _salvando,
-            habilitado: _podeSalvar,
-            onPressed: _salvar,
-          ),
-        ],
+        ),
       ),
     );
   }

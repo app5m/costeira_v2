@@ -115,7 +115,9 @@ class _AbortosState extends State<Abortos> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
-          body: Column(
+          body: SafeArea(
+            top: false,
+            child: Column(
             children: [
               TabBar(
                 controller: _pageController.tabController,
@@ -133,6 +135,7 @@ class _AbortosState extends State<Abortos> with SingleTickerProviderStateMixin {
               const SizedBox(height: 16),
               if (_pageController.tabIndex == 0) _buildListTab() else const GraficosAbortos(),
             ],
+          ),
           ),
         );
       },
@@ -258,12 +261,14 @@ class _AbortosState extends State<Abortos> with SingleTickerProviderStateMixin {
     showModalBottomSheet(
       backgroundColor: Colors.white,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
+            child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -333,6 +338,7 @@ class _AbortosState extends State<Abortos> with SingleTickerProviderStateMixin {
                 ),
               ],
             ),
+          ),
           ),
         );
       },

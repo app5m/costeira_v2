@@ -123,7 +123,7 @@ class _MovimentacoesState extends State<Movimentacoes> {
 
   Widget buttonMotivetion(String title) {
     return Container(
-      width: MediaQuery.of(context).size.width - 40,
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: Colors.white,
@@ -143,14 +143,17 @@ class _MovimentacoesState extends State<Movimentacoes> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF313131),
-              fontSize: 14,
-              fontFamily: 'Montserrat',
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              title,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              style: TextStyle(
+                color: const Color(0xFF313131),
+                fontSize: 14,
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Icon(Icons.arrow_forward_ios_rounded, color: Colors.black),

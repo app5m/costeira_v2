@@ -75,7 +75,8 @@ class _ValidationCodePageState extends State<ValidationCodePage> {
         color: Colors.white,
       ),
     );
-    final screenHeight = MediaQuery.of(context).size.height;
+    // Contexto da página fica acima do Scaffold, então viewInsets ainda vale.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -84,170 +85,225 @@ class _ValidationCodePageState extends State<ValidationCodePage> {
           Positioned.fill(
             child: Image.asset('images/capa.jpg', fit: BoxFit.cover),
           ),
-          SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              reverse: true,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: screenHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        width: double.infinity,
+          LayoutBuilder(
+            builder: (context, outer) {
+              // Paisagem + teclado: viewport curto. Retrato mantém SafeArea.
+              final shortKeyboard = keyboardOpen && outer.maxHeight < 400;
+              return SafeArea(
+                top: false,
+                bottom: !shortKeyboard,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // reverse:true ancora no rodapé e corta o PIN no topo.
+                    final compact = constraints.maxHeight < 360;
+                    final tight = compact && constraints.maxHeight < 200;
+                    final reverse = !compact;
+                    return SingleChildScrollView(
+                      reverse: reverse,
+                      child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxHeight: screenHeight * 0.93,
+                          minHeight: constraints.maxHeight,
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(24),
-                            topRight: Radius.circular(24),
-                          ),
-                        ),
-                        child: Form(
-                          key: _formKey,
-                          onChanged: () => setState(() {}),
+                        child: IntrinsicHeight(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 32),
-                                  IconButton(
-                                    onPressed: () => Modular.to.pop(),
-                                    icon: const Icon(
-                                      Icons.arrow_back_ios,
-                                      color: Colors.black,
-                                      size: 20,
-                                    ),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: Radius.circular(24),
+                                    topRight: Radius.circular(24),
                                   ),
-                                  const SizedBox(height: 16),
-                                  const Text(
-                                    'Autenticação',
-                                    style: TextStyle(
-                                      color: Color(0xFF313131),
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Digite o código enviado para o seu e-mail\n${widget.email}',
-                                    style: const TextStyle(
-                                      color: Color(0xFF8691A8),
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Column(
-                                children: [
-                                  const SizedBox(height: 32),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                ),
+                                child: Form(
+                                  key: _formKey,
+                                  onChanged: () => setState(() {}),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Directionality(
-                                        textDirection: TextDirection.ltr,
-                                        child: Pinput(
-                                          controller: _pinController,
-                                          focusNode: _focusNode,
-                                          length: 4,
-                                          defaultPinTheme: defaultPinTheme,
-                                          separatorBuilder: (_) =>
-                                              const SizedBox(width: 8),
-                                          keyboardType: TextInputType.number,
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter
-                                                .digitsOnly,
-                                          ],
-                                          validator: (value) {
-                                            if ((value ?? '').length != 4) {
-                                              return 'Informe o código completo';
-                                            }
-                                            return null;
-                                          },
-                                          hapticFeedbackType:
-                                              HapticFeedbackType.lightImpact,
-                                          focusedPinTheme: defaultPinTheme
-                                              .copyWith(
-                                                decoration: defaultPinTheme
-                                                    .decoration!
-                                                    .copyWith(
-                                                      border: Border.all(
-                                                        color: MyColors
-                                                            .colorPrimary,
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SizedBox(
+                                            height: tight
+                                                ? 4
+                                                : (compact ? 8 : 32),
+                                          ),
+                                          IconButton(
+                                            onPressed: () => Modular.to.pop(),
+                                            icon: const Icon(
+                                              Icons.arrow_back_ios,
+                                              color: Colors.black,
+                                              size: 20,
+                                            ),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            style: tight
+                                                ? IconButton.styleFrom(
+                                                    tapTargetSize:
+                                                        MaterialTapTargetSize
+                                                            .shrinkWrap,
+                                                    minimumSize: Size.zero,
+                                                    padding: EdgeInsets.zero,
+                                                    visualDensity:
+                                                        VisualDensity.compact,
+                                                  )
+                                                : null,
+                                          ),
+                                          SizedBox(
+                                            height: tight
+                                                ? 4
+                                                : (compact ? 8 : 16),
+                                          ),
+                                          const Text(
+                                            'Autenticação',
+                                            style: TextStyle(
+                                              color: Color(0xFF313131),
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          SizedBox(height: tight ? 4 : 8),
+                                          Text(
+                                            'Digite o código enviado para o seu e-mail\n${widget.email}',
+                                            style: const TextStyle(
+                                              color: Color(0xFF8691A8),
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w500,
+                                              height: 1.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Column(
+                                        children: [
+                                          SizedBox(
+                                            height: tight
+                                                ? 4
+                                                : (compact ? 8 : 32),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Directionality(
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                                child: Pinput(
+                                                  controller: _pinController,
+                                                  focusNode: _focusNode,
+                                                  length: 4,
+                                                  defaultPinTheme:
+                                                      defaultPinTheme,
+                                                  separatorBuilder: (_) =>
+                                                      const SizedBox(width: 8),
+                                                  keyboardType:
+                                                      TextInputType.number,
+                                                  inputFormatters: [
+                                                    FilteringTextInputFormatter
+                                                        .digitsOnly,
+                                                  ],
+                                                  validator: (value) {
+                                                    if ((value ?? '').length !=
+                                                        4) {
+                                                      return 'Informe o código completo';
+                                                    }
+                                                    return null;
+                                                  },
+                                                  hapticFeedbackType:
+                                                      HapticFeedbackType
+                                                          .lightImpact,
+                                                  focusedPinTheme:
+                                                      defaultPinTheme.copyWith(
+                                                        decoration: defaultPinTheme
+                                                            .decoration!
+                                                            .copyWith(
+                                                              border: Border.all(
+                                                                color: MyColors
+                                                                    .colorPrimary,
+                                                              ),
+                                                            ),
                                                       ),
-                                                    ),
-                                              ),
-                                          submittedPinTheme: defaultPinTheme
-                                              .copyWith(
-                                                decoration: defaultPinTheme
-                                                    .decoration!
-                                                    .copyWith(
-                                                      border: Border.all(
-                                                        color: const Color(
-                                                          0xFFD9D9D9,
-                                                        ),
+                                                  submittedPinTheme:
+                                                      defaultPinTheme.copyWith(
+                                                        decoration: defaultPinTheme
+                                                            .decoration!
+                                                            .copyWith(
+                                                              border: Border.all(
+                                                                color:
+                                                                    const Color(
+                                                                      0xFFD9D9D9,
+                                                                    ),
+                                                              ),
+                                                            ),
                                                       ),
-                                                    ),
+                                                ),
                                               ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 16),
+                                          const Text(
+                                            'Não recebeu o código?',
+                                            style: TextStyle(
+                                              color: Color(0xFF8A8A8A),
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          TextButton(
+                                            onPressed: _isLoading
+                                                ? null
+                                                : _resendCode,
+                                            child: Text(
+                                              'Reenviar código',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                                color: MyColors.colorPrimary,
+                                                decoration:
+                                                    TextDecoration.underline,
+                                                decorationColor:
+                                                    MyColors.colorPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: 24,
+                                          bottom: 32,
+                                        ),
+                                        child: PrimaryButton(
+                                          label: 'Avançar',
+                                          isLoading: _isLoading,
+                                          onPressed: _canSubmit
+                                              ? _submit
+                                              : null,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  const Text(
-                                    'Não recebeu o código?',
-                                    style: TextStyle(
-                                      color: Color(0xFF8A8A8A),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _isLoading ? null : _resendCode,
-                                    child: Text(
-                                      'Reenviar código',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: MyColors.colorPrimary,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: MyColors.colorPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 24,
-                                  bottom: 32,
-                                ),
-                                child: PrimaryButton(
-                                  label: 'Avançar',
-                                  isLoading: _isLoading,
-                                  onPressed: _canSubmit ? _submit : null,
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),

@@ -63,60 +63,64 @@ class _SubUsuarioFormPageState extends State<SubUsuarioFormPage> {
           body: Column(
             children: [
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  children: [
-                    FormAccordion(
-                      title: 'Dados',
-                      initiallyExpanded: true,
-                      complete: _pageController.isDadosComplete,
-                      child: Column(
-                        children: [
-                          AppFormField(
-                            label: 'Nome',
-                            hintText: 'Nome completo',
-                            controller: _pageController.nomeController,
-                          ),
-                          const SizedBox(height: 16),
-                          AppFormField(
-                            label: 'E-mail',
-                            hintText: 'email@exemplo.com',
-                            keyboardType: TextInputType.emailAddress,
-                            controller: _pageController.emailController,
-                          ),
-                          const SizedBox(height: 16),
-                          AppFormField(
-                            label: 'Celular',
-                            hintText: '(00) 00000-0000',
-                            keyboardType: TextInputType.phone,
-                            controller: _pageController.celularController,
-                            inputFormatters: [
-                              _pageController.phoneMaskFormatter,
-                            ],
-                          ),
-                        ],
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      FormAccordion(
+                        title: 'Dados',
+                        initiallyExpanded: true,
+                        complete: _pageController.isDadosComplete,
+                        child: Column(
+                          children: [
+                            AppFormField(
+                              label: 'Nome',
+                              hintText: 'Nome completo',
+                              controller: _pageController.nomeController,
+                            ),
+                            const SizedBox(height: 16),
+                            AppFormField(
+                              label: 'E-mail',
+                              hintText: 'email@exemplo.com',
+                              keyboardType: TextInputType.emailAddress,
+                              controller: _pageController.emailController,
+                            ),
+                            const SizedBox(height: 16),
+                            AppFormField(
+                              label: 'Celular',
+                              hintText: '(00) 00000-0000',
+                              keyboardType: TextInputType.phone,
+                              controller: _pageController.celularController,
+                              inputFormatters: [
+                                _pageController.phoneMaskFormatter,
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    FormAccordion(
-                      title: 'Fazendas',
-                      initiallyExpanded: true,
-                      complete: _pageController.isFazendasComplete,
-                      child: _buildFarms(),
-                    ),
-                    FormAccordion(
-                      title: 'Permissões',
-                      initiallyExpanded: true,
-                      complete: _pageController.isPermissoesComplete,
-                      child: _buildPermissions(),
-                    ),
-                    if (_pageController.errorMessage != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _pageController.errorMessage!,
-                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                      FormAccordion(
+                        title: 'Fazendas',
+                        initiallyExpanded: true,
+                        complete: _pageController.isFazendasComplete,
+                        child: _buildFarms(),
                       ),
+                      FormAccordion(
+                        title: 'Permissões',
+                        initiallyExpanded: true,
+                        complete: _pageController.isPermissoesComplete,
+                        child: _buildPermissions(),
+                      ),
+                      if (_pageController.errorMessage != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _pageController.errorMessage!,
+                          style: const TextStyle(color: Colors.red, fontSize: 12),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               FormStickyFooter(

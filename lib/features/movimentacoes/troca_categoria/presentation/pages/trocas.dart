@@ -299,6 +299,7 @@ class _TrocaCategoriaState extends State<TrocaCategoria>
     showModalBottomSheet(
       backgroundColor: Colors.white,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
@@ -308,7 +309,8 @@ class _TrocaCategoriaState extends State<TrocaCategoria>
       builder: (BuildContext bc) {
         return SafeArea(
           top: false,
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -377,8 +379,10 @@ class _TrocaCategoriaState extends State<TrocaCategoria>
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      width: MediaQuery.of(context).size.width - 40,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: SizedBox(
+                      width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
                         onPressed: () async {
@@ -411,6 +415,7 @@ class _TrocaCategoriaState extends State<TrocaCategoria>
                         ),
                       ),
                     ),
+                    ),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(false),
                       child: Text(
@@ -427,6 +432,7 @@ class _TrocaCategoriaState extends State<TrocaCategoria>
                 ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -452,7 +458,7 @@ class _TrocaCategoriaCard extends StatelessWidget {
     return GestureDetector(
       onTap: onOpen,
       child: Container(
-        width: MediaQuery.of(context).size.width - 40,
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
         margin: const EdgeInsets.only(bottom: 8, left: 20, right: 20),
         decoration: ShapeDecoration(

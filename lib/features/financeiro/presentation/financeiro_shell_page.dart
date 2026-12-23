@@ -227,6 +227,7 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text(
           'Inativar conta?',
           style: TextStyle(
@@ -301,12 +302,20 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
                   ),
                   child: miolo,
                 );
-          if (!largo || _passo != _Passo.abas) return mioloPilha;
+          final comMenu = largo && _passo == _Passo.abas;
+          // Mesma árvore com e sem menu: preserva aba, busca, filtros e scroll
+          // na transição fechado/aberto.
           return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _menuLateral(),
-              const VerticalDivider(width: 1),
-              Expanded(child: mioloPilha),
+              if (comMenu) ...[
+                MediaQuery.removePadding(context: context, removeRight: true, child: _menuLateral()),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(
+                key: const ValueKey('miolo'),
+                child: MediaQuery.removePadding(context: context, removeLeft: comMenu, child: mioloPilha),
+              ),
             ],
           );
         },
@@ -316,7 +325,7 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
 
   Widget _menuLateral() {
     const itens = ['Visão geral', 'Lançamentos', 'Relatórios', 'Contas'];
-    return ColoredBox(
+    return Material(
       color: Colors.white,
       child: SizedBox(
         width: 220,
@@ -779,44 +788,48 @@ class _FinanceiroShellPageState extends State<FinanceiroShellPage> {
           ),
         ),
       ),
-      body: IndexedStack(
-        index: _aba,
-        children: [
-          VisaoGeralPage(
-            aoVerExtrato: () => _abaIr(2),
-            aoPendenciasProdutivo: () =>
-                setState(() => _passo = _Passo.pendenciasProdutivo),
-            aoApropriacoesInsumos: () =>
-                setState(() => _passo = _Passo.apropriacoesInsumos),
-            aoAbrir: (item) => setState(() {
-              _lancamento = item;
-              _passo = _Passo.detalhe;
-            }),
-          ),
-          LancamentosPage(
-            aoAbrir: (item) => setState(() {
-              _lancamento = item;
-              _passo = _Passo.detalhe;
-            }),
-          ),
-          RelatoriosPage(
-            aoAbrir: (id) => setState(() {
-              _aba = 2;
-              if (id == 'investidor') {
-                _passo = _Passo.investidores;
-                return;
-              }
-              _relatorio = id;
-              _passo = _Passo.relatorio;
-            }),
-          ),
-          ContasPage(
-            aoAbrir: (conta) => setState(() {
-              _conta = conta;
-              _passo = _Passo.conta;
-            }),
-          ),
-        ],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: IndexedStack(
+          index: _aba,
+          children: [
+            VisaoGeralPage(
+              aoVerExtrato: () => _abaIr(2),
+              aoPendenciasProdutivo: () =>
+                  setState(() => _passo = _Passo.pendenciasProdutivo),
+              aoApropriacoesInsumos: () =>
+                  setState(() => _passo = _Passo.apropriacoesInsumos),
+              aoAbrir: (item) => setState(() {
+                _lancamento = item;
+                _passo = _Passo.detalhe;
+              }),
+            ),
+            LancamentosPage(
+              aoAbrir: (item) => setState(() {
+                _lancamento = item;
+                _passo = _Passo.detalhe;
+              }),
+            ),
+            RelatoriosPage(
+              aoAbrir: (id) => setState(() {
+                _aba = 2;
+                if (id == 'investidor') {
+                  _passo = _Passo.investidores;
+                  return;
+                }
+                _relatorio = id;
+                _passo = _Passo.relatorio;
+              }),
+            ),
+            ContasPage(
+              aoAbrir: (conta) => setState(() {
+                _conta = conta;
+                _passo = _Passo.conta;
+              }),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: _aba == 0 || _aba == 1
           ? FloatingActionButton.extended(

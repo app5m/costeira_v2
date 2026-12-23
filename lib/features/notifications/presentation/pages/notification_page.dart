@@ -1,4 +1,5 @@
 import 'package:costeira/core/api/api_exception.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/core/storage/session_storage.dart';
 import 'package:costeira/core/storage/sub_user_payload.dart';
 import 'package:costeira/features/auth/models/user_session.dart';
@@ -83,7 +84,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       appBar: widget.embedded
           ? null
           : PrimarySectionAppBar(context: context, title: 'Notificações'),
-      body: _buildBody(),
+      body: SafeAreaPushed(
+        child: _buildBody(),
+      ),
     );
   }
 

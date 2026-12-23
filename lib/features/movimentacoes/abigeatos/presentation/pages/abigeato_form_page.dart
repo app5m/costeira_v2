@@ -164,9 +164,12 @@ class _AbigeatoFormPageState extends State<AbigeatoFormPage> {
               ),
             ),
           ),
-          body: SingleChildScrollView(
+          body: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: form,
+          ),
           ),
         );
       },

@@ -132,7 +132,7 @@ class _TaskResponsaveisTabState extends State<TaskResponsaveisTab> {
         );
       },
       child: Container(
-        width: MediaQuery.of(context).size.width - 40,
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
         margin: const EdgeInsets.only(bottom: 8),
         decoration: ShapeDecoration(

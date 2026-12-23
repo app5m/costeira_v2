@@ -2,6 +2,7 @@ import 'package:costeira/app/app_route_data.dart';
 import 'package:costeira/app/app_routes.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/primary_app_bar.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/core/components/sub_user_flag.dart';
 import 'package:costeira/features/cadastros/domain/entities/parceiro_entity.dart';
 import 'package:costeira/features/cadastros/domain/entities/parceiro_kind.dart';
@@ -195,9 +196,11 @@ class _ParceirosListPageState extends State<ParceirosListPage> {
                   onPressed: _openAdd,
                   child: const Icon(Icons.add, color: Colors.white),
                 ),
-          body: RefreshIndicator(
-            onRefresh: () => _pageController.reload(),
-            child: _buildBody(),
+          body: SafeAreaPushed(
+            child: RefreshIndicator(
+              onRefresh: () => _pageController.reload(),
+              child: _buildBody(),
+            ),
           ),
         );
       },
@@ -227,12 +230,16 @@ class _ParceirosListPageState extends State<ParceirosListPage> {
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             value: _pageController.selectedFarmId,
+            // Com inset lateral (Duo) a largura útil encolhe: nome longo não estoura.
+            isExpanded: MediaQuery.paddingOf(context).horizontal > 0,
             items: [
               for (final farm in _pageController.fazendas)
                 DropdownMenuItem(
                   value: farm.id,
                   child: Text(
                     farm.nome.isEmpty ? 'Fazenda ${farm.id}' : farm.nome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
             ],

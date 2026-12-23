@@ -95,46 +95,50 @@ class _VendasParceriaPageState extends State<VendasParceriaPage> {
               tooltip: 'Registrar venda',
               child: const Icon(Icons.add),
             ),
-      body: ListView(
-        primary: false,
-        padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
-        children: [
-          GrupoChips(
-            opcoes: const ['Todas', 'Sem acerto', 'Acertadas'],
-            selecionado: switch (_filtro) {
-              _FiltroVenda.todas => 'Todas',
-              _FiltroVenda.pendentes => 'Sem acerto',
-              _FiltroVenda.acertadas => 'Acertadas',
-            },
-            aoEscolher: (rotulo) => setState(() {
-              _filtro = switch (rotulo) {
-                'Sem acerto' => _FiltroVenda.pendentes,
-                'Acertadas' => _FiltroVenda.acertadas,
-                _ => _FiltroVenda.todas,
-              };
-            }),
-          ),
-          const SizedBox(height: 12),
-          if (loja.carregandoParcerias && parceria == null)
-            const LoadingFinanceiro(altura: 160, rotulo: 'Carregando vendas…')
-          else if (filtradas.isEmpty)
-            const EstadoVazioFinanceiro(
-              icone: Icons.sell_outlined,
-              mensagem: 'Nenhuma venda neste filtro.',
-            )
-          else
-            for (final item in filtradas) ...[
-              _CartaoVenda(
-                item: item,
-                data: item.data.isEmpty ? null : _dataExibir(item.data),
-                preco: _precoExibir(item.precoKg),
-                peso: _pesoExibir(item.pesoTotal),
-                aoAcerto: () => widget.aoAcerto(item),
-                aoFinanceiro: () => widget.aoFinanceiro(item),
-              ),
-              const SizedBox(height: 8),
-            ],
-        ],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          primary: false,
+          padding: EdgeInsets.fromLTRB(16, 12, 16, kIsWeb ? 24 : 96),
+          children: [
+            GrupoChips(
+              opcoes: const ['Todas', 'Sem acerto', 'Acertadas'],
+              selecionado: switch (_filtro) {
+                _FiltroVenda.todas => 'Todas',
+                _FiltroVenda.pendentes => 'Sem acerto',
+                _FiltroVenda.acertadas => 'Acertadas',
+              },
+              aoEscolher: (rotulo) => setState(() {
+                _filtro = switch (rotulo) {
+                  'Sem acerto' => _FiltroVenda.pendentes,
+                  'Acertadas' => _FiltroVenda.acertadas,
+                  _ => _FiltroVenda.todas,
+                };
+              }),
+            ),
+            const SizedBox(height: 12),
+            if (loja.carregandoParcerias && parceria == null)
+              const LoadingFinanceiro(altura: 160, rotulo: 'Carregando vendas…')
+            else if (filtradas.isEmpty)
+              const EstadoVazioFinanceiro(
+                icone: Icons.sell_outlined,
+                mensagem: 'Nenhuma venda neste filtro.',
+              )
+            else
+              for (final item in filtradas) ...[
+                _CartaoVenda(
+                  item: item,
+                  data: item.data.isEmpty ? null : _dataExibir(item.data),
+                  preco: _precoExibir(item.precoKg),
+                  peso: _pesoExibir(item.pesoTotal),
+                  aoAcerto: () => widget.aoAcerto(item),
+                  aoFinanceiro: () => widget.aoFinanceiro(item),
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
+        ),
       ),
     );
   }

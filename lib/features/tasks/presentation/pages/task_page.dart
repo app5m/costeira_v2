@@ -284,10 +284,10 @@ class _TaskPageState extends State<TaskPage>
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildSummaryCard('Tarefas pendentes', pending.toString()),
-          _buildSummaryCard('Execução', '$execution%'),
+          Expanded(child: _buildSummaryCard('Tarefas pendentes', pending.toString())),
+          const SizedBox(width: 40),
+          Expanded(child: _buildSummaryCard('Execução', '$execution%')),
         ],
       ),
     );
@@ -295,7 +295,6 @@ class _TaskPageState extends State<TaskPage>
 
   Widget _buildSummaryCard(String title, String value) {
     return Container(
-      width: MediaQuery.of(context).size.width / 2 - 40,
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: Colors.white,
@@ -381,7 +380,7 @@ class _TaskPageState extends State<TaskPage>
         );
       },
       child: Container(
-        width: MediaQuery.of(context).size.width - 40,
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
         margin: const EdgeInsets.only(bottom: 8, left: 20, right: 20),
         decoration: ShapeDecoration(
@@ -639,7 +638,8 @@ class _MonthSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: MediaQuery.of(context).size.width - 40,
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: Colors.white,

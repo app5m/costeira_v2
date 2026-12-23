@@ -2,6 +2,7 @@ import 'package:costeira/core/components/app_select_overlay.dart';
 import 'package:costeira/core/components/app_snack.dart';
 import 'package:costeira/core/components/custom_button.dart';
 import 'package:costeira/core/components/form_accordion.dart';
+import 'package:costeira/core/components/safe_area_pushed.dart';
 import 'package:costeira/features/animals/domain/entities/animal_entity.dart';
 import 'package:costeira/features/insumos/domain/entities/insumos.dart';
 import 'package:costeira/features/manejos_animais/presentation/page_controllers/manejo_animal_sessao_controller.dart';
@@ -86,15 +87,17 @@ class _ManejoAnimalSessaoPageState extends State<ManejoAnimalSessaoPage> {
           ),
         ),
       ),
-      body: _controller.loading && _controller.animais.isEmpty && !_controller.sessionOn
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              children: [
-                if (_controller.error != null) _erro(_controller.error!),
-                if (!_controller.sessionOn) ..._grupo() else ..._hub(),
-              ],
-            ),
+      body: SafeAreaPushed(
+        child: _controller.loading && _controller.animais.isEmpty && !_controller.sessionOn
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                children: [
+                  if (_controller.error != null) _erro(_controller.error!),
+                  if (!_controller.sessionOn) ..._grupo() else ..._hub(),
+                ],
+              ),
+      ),
     ),
     );
   }

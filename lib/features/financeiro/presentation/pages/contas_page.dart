@@ -201,74 +201,78 @@ class _ContaDetalhePageState extends State<ContaDetalhePage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Text('${atual.tipo} · ${atual.ativa ? 'Ativa' : 'Inativa'}', style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A))),
-          const SizedBox(height: 4),
-          Text(reais(atual.saldo), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 28, fontWeight: FontWeight.w800)),
-          const Text('Saldo disponível', style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A))),
-          if (!atual.saldoInicialRegistrado && atual.ativa) ...[
-            const SizedBox(height: 12),
-            Material(
-              color: const Color(0xFFFFF4E5),
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                onTap: _inativando ? null : () => widget.aoSaldo(ModoAjusteSaldo.abertura),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            Text('${atual.tipo} · ${atual.ativa ? 'Ativa' : 'Inativa'}', style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A))),
+            const SizedBox(height: 4),
+            Text(reais(atual.saldo), style: const TextStyle(fontFamily: 'Montserrat', fontSize: 28, fontWeight: FontWeight.w800)),
+            const Text('Saldo disponível', style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A))),
+            if (!atual.saldoInicialRegistrado && atual.ativa) ...[
+              const SizedBox(height: 12),
+              Material(
+                color: const Color(0xFFFFF4E5),
                 borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline, color: Color(0xFFB86E00), size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Informar saldo inicial',
-                          style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600, color: Color(0xFFB86E00)),
+                child: InkWell(
+                  onTap: _inativando ? null : () => widget.aoSaldo(ModoAjusteSaldo.abertura),
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Color(0xFFB86E00), size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Informar saldo inicial',
+                            style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600, color: Color(0xFFB86E00)),
+                          ),
                         ),
-                      ),
-                      Icon(Icons.chevron_right, color: Color(0xFFB86E00)),
-                    ],
+                        Icon(Icons.chevron_right, color: Color(0xFFB86E00)),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
+            const SizedBox(height: 16),
+            const Text('Movimentações', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            if (atual.movimentos.isEmpty)
+              const Text('Sem movimentos neste período.', style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)))
+            else
+              for (final mov in atual.movimentos)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CartaoBranco(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(mov.titulo, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
+                              Text(mov.data, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A))),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          reais(mov.valor),
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontWeight: FontWeight.w700,
+                            color: mov.valor < 0 ? const Color(0xFFC62828) : MyColors.colorPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
           ],
-          const SizedBox(height: 16),
-          const Text('Movimentações', style: TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          if (atual.movimentos.isEmpty)
-            const Text('Sem movimentos neste período.', style: TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)))
-          else
-            for (final mov in atual.movimentos)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: CartaoBranco(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(mov.titulo, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
-                            Text(mov.data, style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A))),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        reais(mov.valor),
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w700,
-                          color: mov.valor < 0 ? const Color(0xFFC62828) : MyColors.colorPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-        ],
+        ),
       ),
       bottomNavigationBar: !atual.ativa
           ? null
@@ -487,47 +491,51 @@ class _ContaFormPageState extends State<ContaFormPage> {
           onPressed: _salvando ? null : widget.aoVoltar,
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          if (criada != null)
-            ContaPosCriacao(
-              nome: criada.nome,
-              aoInformarSaldo: () {
-                final destino = widget.aoSaldoInicial;
-                if (destino != null) {
-                  destino(criada);
-                } else {
-                  widget.aoVoltar();
-                }
-              },
-              aoSaldoZero: widget.aoVoltar,
-            )
-          else ...[
-            CampoFinanceiro(
-              rotulo: 'NOME DA CONTA',
-              child: TextField(controller: _nome, enabled: !_salvando, decoration: decoracaoCampo('Banco principal')),
-            ),
-            const SizedBox(height: 12),
-            const SecaoRotulo('TIPO'),
-            const SizedBox(height: 8),
-            GrupoChips(
-              opcoes: const ['Caixa', 'Banco'],
-              selecionado: _tipo,
-              aoEscolher: _salvando ? (_) {} : (v) => setState(() => _tipo = v),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Escolha um nome para identificar onde o dinheiro entra e sai.',
-              style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-            ),
-            const SizedBox(height: 12),
-            CampoFinanceiro(
-              rotulo: 'MOTIVO',
-              child: TextField(controller: _motivo, enabled: !_salvando, decoration: decoracaoCampo('')),
-            ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            if (criada != null)
+              ContaPosCriacao(
+                nome: criada.nome,
+                aoInformarSaldo: () {
+                  final destino = widget.aoSaldoInicial;
+                  if (destino != null) {
+                    destino(criada);
+                  } else {
+                    widget.aoVoltar();
+                  }
+                },
+                aoSaldoZero: widget.aoVoltar,
+              )
+            else ...[
+              CampoFinanceiro(
+                rotulo: 'NOME DA CONTA',
+                child: TextField(controller: _nome, enabled: !_salvando, decoration: decoracaoCampo('Banco principal')),
+              ),
+              const SizedBox(height: 12),
+              const SecaoRotulo('TIPO'),
+              const SizedBox(height: 8),
+              GrupoChips(
+                opcoes: const ['Caixa', 'Banco'],
+                selecionado: _tipo,
+                aoEscolher: _salvando ? (_) {} : (v) => setState(() => _tipo = v),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Escolha um nome para identificar onde o dinheiro entra e sai.',
+                style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
+              ),
+              const SizedBox(height: 12),
+              CampoFinanceiro(
+                rotulo: 'MOTIVO',
+                child: TextField(controller: _motivo, enabled: !_salvando, decoration: decoracaoCampo('')),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       bottomNavigationBar: criada != null
           ? null
@@ -706,61 +714,65 @@ class _SaldoInicialPageState extends State<SaldoInicialPage> {
         title: Text(_titulo, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w600)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _salvando ? null : widget.aoVoltar),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Text(atual.nome, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 16)),
-          Text(
-            '${atual.tipo} · Saldo ${reais(atual.saldo)}',
-            style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: _abertura ? 'DATA DE ABERTURA' : 'DATA',
-            child: TextField(
-              controller: _data,
-              enabled: !_salvando && !_bloqueadoAbertura,
-              keyboardType: tecladoData,
-              inputFormatters: [_mascaraData],
-              decoration: decoracaoCampo('dd/MM/aaaa'),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            Text(atual.nome, style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(
+              '${atual.tipo} · Saldo ${reais(atual.saldo)}',
+              style: const TextStyle(fontFamily: 'Montserrat', color: Color(0xFF8A8A8A)),
             ),
-          ),
-          if (_abertura) ...[
             const SizedBox(height: 12),
-            const SecaoRotulo('SITUAÇÃO DO SALDO'),
+            CampoFinanceiro(
+              rotulo: _abertura ? 'DATA DE ABERTURA' : 'DATA',
+              child: TextField(
+                controller: _data,
+                enabled: !_salvando && !_bloqueadoAbertura,
+                keyboardType: tecladoData,
+                inputFormatters: [_mascaraData],
+                decoration: decoracaoCampo('dd/MM/aaaa'),
+              ),
+            ),
+            if (_abertura) ...[
+              const SizedBox(height: 12),
+              const SecaoRotulo('SITUAÇÃO DO SALDO'),
+              const SizedBox(height: 8),
+              GrupoChips(
+                opcoes: const ['Positivo', 'Negativo'],
+                selecionado: _positivo ? 'Positivo' : 'Negativo',
+                aoEscolher: (_salvando || _bloqueadoAbertura) ? (_) {} : (v) => setState(() => _positivo = v == 'Positivo'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'VALOR',
+              child: TextField(
+                controller: _valor,
+                enabled: !_salvando && !_bloqueadoAbertura,
+                keyboardType: tecladoMoeda,
+                inputFormatters: const [mascaraMoeda],
+                decoration: decoracaoCampo(r'R$ 0,00'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CampoFinanceiro(
+              rotulo: 'DOCUMENTO',
+              child: TextField(
+                controller: _doc,
+                enabled: !_salvando && !_bloqueadoAbertura,
+                decoration: decoracaoCampo(_doc.text),
+              ),
+            ),
             const SizedBox(height: 8),
-            GrupoChips(
-              opcoes: const ['Positivo', 'Negativo'],
-              selecionado: _positivo ? 'Positivo' : 'Negativo',
-              aoEscolher: (_salvando || _bloqueadoAbertura) ? (_) {} : (v) => setState(() => _positivo = v == 'Positivo'),
+            Text(
+              _ajuda,
+              style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
             ),
           ],
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'VALOR',
-            child: TextField(
-              controller: _valor,
-              enabled: !_salvando && !_bloqueadoAbertura,
-              keyboardType: tecladoMoeda,
-              inputFormatters: const [mascaraMoeda],
-              decoration: decoracaoCampo(r'R$ 0,00'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CampoFinanceiro(
-            rotulo: 'DOCUMENTO',
-            child: TextField(
-              controller: _doc,
-              enabled: !_salvando && !_bloqueadoAbertura,
-              decoration: decoracaoCampo(_doc.text),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _ajuda,
-            style: const TextStyle(fontFamily: 'Montserrat', fontSize: 12, color: Color(0xFF8A8A8A)),
-          ),
-        ],
+        ),
       ),
       bottomNavigationBar: RodapeAcoesFinanceiro(
         filhos: [
