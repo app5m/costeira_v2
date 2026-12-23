@@ -2,6 +2,10 @@
 
 A new Flutter project.
 
+## Migração iPhone Duo
+
+Em andamento na branch `feature/iphone-duo-migration`. Antes de continuar, leia [IPHONE_DUO_MIGRATION_STATUS.md](IPHONE_DUO_MIGRATION_STATUS.md).
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
